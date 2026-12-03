@@ -20,8 +20,8 @@ async function fetchData() {
   loading.value = true
   try {
     const [{ data: s }, { data: t }] = await Promise.all([
-      studentsApi.list(),
-      teachersApi.list(),
+      studentsApi.list({ per_page: 100 }),
+      teachersApi.list({ per_page: 100 }),
     ])
     students.value = s.data?.data ?? []
     teachers.value = t.data?.data ?? []
@@ -33,11 +33,24 @@ async function fetchData() {
   }
 }
 
-async function regenerateQr(userId) {
+async function viewQr(userId, name) {
+  generating.value = userId
+  try {
+    const { data } = await qrApi.show(userId)
+    activeQr.value = { image: data.data.qr_image, token: data.data.qr_token, name }
+  } catch (err) {
+    error.value = err.response?.data?.message || 'Gagal memuat QR Code'
+  } finally {
+    generating.value = null
+    setTimeout(() => { error.value = '' }, 5000)
+  }
+}
+
+async function regenerateQr(userId, name) {
   generating.value = userId
   try {
     const { data } = await qrApi.regenerate(userId)
-    activeQr.value = { image: data.data.qr_image, token: data.data.qr_token }
+    activeQr.value = { image: data.data.qr_image, token: data.data.qr_token, name }
     fetchData()
   } catch (err) {
     error.value = err.response?.data?.message || 'Gagal meregenerasi QR Code'
@@ -94,14 +107,23 @@ async function regenerateQr(userId) {
               <p class="font-medium text-sm text-slate-900">{{ s.user?.name }}</p>
               <p class="text-xs text-slate-400">{{ s.nis }} &middot; {{ s.class_name }}</p>
             </div>
-            <button
-              @click="regenerateQr(s.user_id)"
-              :disabled="generating === s.user_id"
-              class="relative z-0 flex items-center gap-1.5 px-3 py-1.5 text-sm bg-blue-50 text-blue-700 rounded-lg hover:bg-blue-100 transition-colors font-medium disabled:opacity-50"
-            >
-              <QrCodeIcon class="w-4 h-4" />
-              {{ generating === s.user_id ? '...' : 'QR' }}
-            </button>
+            <div class="relative z-0 flex items-center gap-1.5">
+              <button
+                @click="viewQr(s.user_id, s.user?.name)"
+                :disabled="generating === s.user_id"
+                class="flex items-center gap-1 px-2.5 py-1.5 text-xs bg-slate-100 text-slate-700 rounded-lg hover:bg-slate-200 transition-colors font-medium disabled:opacity-50"
+              >
+                <QrCodeIcon class="w-4 h-4" />
+                Lihat
+              </button>
+              <button
+                @click="regenerateQr(s.user_id, s.user?.name)"
+                :disabled="generating === s.user_id"
+                class="flex items-center gap-1 px-2.5 py-1.5 text-xs bg-blue-50 text-blue-700 rounded-lg hover:bg-blue-100 transition-colors font-medium disabled:opacity-50"
+              >
+                Reset
+              </button>
+            </div>
             <div
               v-if="generating === s.user_id"
               class="absolute inset-0 z-10 bg-white/70 rounded-xl flex items-center justify-center"
@@ -121,14 +143,23 @@ async function regenerateQr(userId) {
               <p class="font-medium text-sm text-slate-900">{{ t.user?.name }}</p>
               <p class="text-xs text-slate-400">{{ t.nip }}</p>
             </div>
-            <button
-              @click="regenerateQr(t.user_id)"
-              :disabled="generating === t.user_id"
-              class="relative z-0 flex items-center gap-1.5 px-3 py-1.5 text-sm bg-blue-50 text-blue-700 rounded-lg hover:bg-blue-100 transition-colors font-medium disabled:opacity-50"
-            >
-              <QrCodeIcon class="w-4 h-4" />
-              {{ generating === t.user_id ? '...' : 'QR' }}
-            </button>
+            <div class="relative z-0 flex items-center gap-1.5">
+              <button
+                @click="viewQr(t.user_id, t.user?.name)"
+                :disabled="generating === t.user_id"
+                class="flex items-center gap-1 px-2.5 py-1.5 text-xs bg-slate-100 text-slate-700 rounded-lg hover:bg-slate-200 transition-colors font-medium disabled:opacity-50"
+              >
+                <QrCodeIcon class="w-4 h-4" />
+                Lihat
+              </button>
+              <button
+                @click="regenerateQr(t.user_id, t.user?.name)"
+                :disabled="generating === t.user_id"
+                class="flex items-center gap-1 px-2.5 py-1.5 text-xs bg-blue-50 text-blue-700 rounded-lg hover:bg-blue-100 transition-colors font-medium disabled:opacity-50"
+              >
+                Reset
+              </button>
+            </div>
             <div
               v-if="generating === t.user_id"
               class="absolute inset-0 z-10 bg-white/70 rounded-xl flex items-center justify-center"
@@ -147,14 +178,24 @@ async function regenerateQr(userId) {
         @click.self="activeQr = null"
       >
         <div class="bg-white rounded-2xl shadow-xl p-8 text-center max-w-sm w-full">
-          <h3 class="font-display text-lg text-slate-900 mb-4">QR Code</h3>
+          <h3 class="font-display text-lg text-slate-900 mb-1">QR Code</h3>
+          <p v-if="activeQr.name" class="text-sm text-slate-500 mb-4">{{ activeQr.name }}</p>
           <img :src="activeQr.image" alt="QR" class="mx-auto mb-6 rounded-xl border border-slate-200" />
-          <button
-            @click="activeQr = null"
-            class="rounded-xl px-4 py-2.5 font-medium shadow-sm hover:shadow-md transition-all border border-slate-200 text-slate-600 hover:bg-slate-50 text-sm"
-          >
-            Tutup
-          </button>
+          <div class="flex justify-center gap-3">
+            <a
+              :href="activeQr.image"
+              :download="activeQr.image?.startsWith('data:image/svg+xml') ? 'qr-code.svg' : 'qr-code.png'"
+              class="rounded-xl px-4 py-2.5 font-medium shadow-sm hover:shadow-md transition-all bg-blue-600 text-white hover:bg-blue-700 text-sm"
+            >
+              Unduh QR
+            </a>
+            <button
+              @click="activeQr = null"
+              class="rounded-xl px-4 py-2.5 font-medium shadow-sm hover:shadow-md transition-all border border-slate-200 text-slate-600 hover:bg-slate-50 text-sm"
+            >
+              Tutup
+            </button>
+          </div>
         </div>
       </div>
     </Teleport>

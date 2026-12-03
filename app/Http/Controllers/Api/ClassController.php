@@ -14,10 +14,12 @@ class ClassController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
+        $perPage = min(max((int) $request->input('per_page', 20), 1), 200);
+
         $classes = SchoolClass::with(['schoolYear', 'homeroomTeacher.user'])
             ->withCount('students')
             ->when($request->school_year_id, fn ($q) => $q->where('school_year_id', $request->school_year_id))
-            ->paginate(20);
+            ->paginate($perPage);
 
         return response()->json([
             'success' => true,

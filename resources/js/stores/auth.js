@@ -6,6 +6,7 @@ export const useAuthStore = defineStore('auth', () => {
   const user = ref(null)
   const token = ref(null)
   const loading = ref(false)
+  const initialized = ref(false)
 
   const isAuthenticated = computed(() => !!user.value)
   const isAdmin = computed(() => {
@@ -21,6 +22,7 @@ export const useAuthStore = defineStore('auth', () => {
       const { data } = await authApi.login({ email, password })
       token.value = data.data.token
       user.value = data.data.user
+      initialized.value = true
       return data
     } finally {
       loading.value = false
@@ -34,6 +36,8 @@ export const useAuthStore = defineStore('auth', () => {
     } catch {
       user.value = null
       token.value = null
+    } finally {
+      initialized.value = true
     }
   }
 
@@ -43,13 +47,15 @@ export const useAuthStore = defineStore('auth', () => {
     } finally {
       token.value = null
       user.value = null
+      initialized.value = true
     }
   }
 
   function clearUser() {
     token.value = null
     user.value = null
+    initialized.value = true
   }
 
-  return { user, token, loading, isAuthenticated, isAdmin, isTeacher, isStudent, login, fetchUser, logout, clearUser }
+  return { user, token, loading, initialized, isAuthenticated, isAdmin, isTeacher, isStudent, login, fetchUser, logout, clearUser }
 })

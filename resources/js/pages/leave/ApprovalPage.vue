@@ -5,6 +5,7 @@ import AdminLayout from '../../layouts/AdminLayout.vue'
 import TeacherLayout from '../../layouts/TeacherLayout.vue'
 import leaveApi from '../../api/modules/leave'
 import StatusBadge from '../../components/common/StatusBadge.vue'
+import BaseModal from '../../components/common/BaseModal.vue'
 
 import { DocumentTextIcon } from '@heroicons/vue/24/outline'
 
@@ -16,6 +17,9 @@ const loading = ref(false)
 const error = ref('')
 const approving = ref(null)
 const rejecting = ref(null)
+const showRejectModal = ref(false)
+const rejectTargetId = ref(null)
+const rejectionNote = ref('')
 
 onMounted(fetchPending)
 
@@ -38,24 +42,31 @@ async function approve(id) {
   error.value = ''
   try {
     await leaveApi.approve(id, {})
-    fetchPending()
-  } catch {
-    error.value = 'Gagal menyetujui pengajuan.'
+    await fetchPending()
+  } catch (err) {
+    error.value = err.response?.data?.message || 'Gagal menyetujui pengajuan.'
   } finally {
     approving.value = null
   }
 }
 
-async function reject(id) {
-  const note = prompt('Masukkan alasan penolakan:')
-  if (!note) return
+function openRejectModal(id) {
+  rejectTargetId.value = id
+  rejectionNote.value = ''
+  showRejectModal.value = true
+}
+
+async function submitReject() {
+  if (!rejectTargetId.value || !rejectionNote.value.trim()) return
+  const id = rejectTargetId.value
   rejecting.value = id
   error.value = ''
   try {
-    await leaveApi.reject(id, { rejection_note: note })
-    fetchPending()
-  } catch {
-    error.value = 'Gagal menolak pengajuan.'
+    await leaveApi.reject(id, { rejection_note: rejectionNote.value.trim() })
+    showRejectModal.value = false
+    await fetchPending()
+  } catch (err) {
+    error.value = err.response?.data?.message || 'Gagal menolak pengajuan.'
   } finally {
     rejecting.value = null
   }
@@ -101,7 +112,7 @@ function formatDate(d) {
                   <span class="text-sm text-slate-500">{{ formatDate(req.start_date) }} &mdash; {{ formatDate(req.end_date) }}</span>
                 </div>
                 <p class="text-sm text-slate-600 mt-2">{{ req.reason }}</p>
-                <a v-if="req.attachment_path" :href="req.attachment_path" target="_blank" class="text-sm text-blue-600 mt-1 inline-flex items-center gap-1 hover:underline">
+                <a v-if="req.attachment_url || req.attachment_path" :href="req.attachment_url || `/storage/${req.attachment_path}`" target="_blank" class="text-sm text-blue-600 mt-1 inline-flex items-center gap-1 hover:underline">
                   <DocumentTextIcon class="w-4 h-4" /> Lihat lampiran
                 </a>
               </div>
@@ -122,7 +133,7 @@ function formatDate(d) {
               <span v-else>Setujui</span>
             </button>
             <button
-              @click="reject(req.id)"
+              @click="openRejectModal(req.id)"
               :disabled="approving === req.id || rejecting === req.id"
               class="rounded-xl px-4 py-2.5 font-medium shadow-sm hover:shadow-md transition-all bg-red-600 text-white disabled:opacity-50 text-sm"
             >
@@ -138,5 +149,36 @@ function formatDate(d) {
         </div>
       </div>
     </div>
+
+    <BaseModal :show="showRejectModal" title="Tolak Pengajuan Izin" max-width="max-w-md" @close="showRejectModal = false">
+      <form @submit.prevent="submitReject" class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1.5">Alasan Penolakan</label>
+          <textarea
+            v-model="rejectionNote"
+            rows="3"
+            required
+            placeholder="Masukkan alasan penolakan..."
+            class="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-sm bg-slate-50 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
+          />
+        </div>
+        <div class="flex gap-3">
+          <button
+            type="submit"
+            :disabled="rejecting !== null || !rejectionNote.trim()"
+            class="flex-1 bg-red-600 text-white rounded-xl px-4 py-2.5 font-medium text-sm hover:bg-red-700 disabled:opacity-50 transition-all"
+          >
+            {{ rejecting !== null ? 'Memproses...' : 'Tolak Pengajuan' }}
+          </button>
+          <button
+            type="button"
+            @click="showRejectModal = false"
+            class="px-5 py-2.5 border border-slate-200 rounded-xl hover:bg-slate-50 font-medium text-sm text-slate-600 transition-all"
+          >
+            Batal
+          </button>
+        </div>
+      </form>
+    </BaseModal>
   </component>
 </template>

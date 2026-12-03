@@ -4,6 +4,7 @@ namespace App\Http\Resources;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Facades\Storage;
 
 class LeaveRequestResource extends JsonResource
 {
@@ -19,6 +20,9 @@ class LeaveRequestResource extends JsonResource
             'end_date' => $this->end_date?->format('Y-m-d'),
             'reason' => $this->reason,
             'attachment_path' => $this->attachment_path,
+            'attachment_url' => $this->attachment_path
+                ? Storage::disk('public')->url($this->attachment_path)
+                : null,
             'status' => $this->status?->value,
             'status_label' => $this->status?->label(),
             'approved_by' => new UserResource($this->whenLoaded('approvedBy')),

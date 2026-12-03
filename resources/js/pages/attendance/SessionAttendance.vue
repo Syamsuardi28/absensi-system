@@ -23,6 +23,7 @@ const selectedDate = ref(new Date().toISOString().slice(0, 10))
 
 const attendanceStatuses = [
   { value: 'hadir', label: 'Hadir', color: 'text-emerald-600 bg-emerald-50 border-emerald-200' },
+  { value: 'terlambat', label: 'Terlambat', color: 'text-amber-600 bg-amber-50 border-amber-200' },
   { value: 'izin', label: 'Izin', color: 'text-blue-600 bg-blue-50 border-blue-200' },
   { value: 'sakit', label: 'Sakit', color: 'text-violet-600 bg-violet-50 border-violet-200' },
   { value: 'alpa', label: 'Alpa', color: 'text-rose-600 bg-rose-50 border-rose-200' },
@@ -35,7 +36,7 @@ onMounted(fetchSchedules)
 async function fetchSchedules() {
   loadingSchedules.value = true
   try {
-    const { data } = await schedulesApi.list()
+    const { data } = await schedulesApi.list({ per_page: 100 })
     schedules.value = data.data?.data ?? []
   } catch {
     schedules.value = []
@@ -52,7 +53,10 @@ watch(selectedScheduleId, async (scheduleId) => {
     return
   }
   const token = ++watchToken
-  await Promise.all([fetchStudents(scheduleId, token), fetchExistingAttendances(scheduleId, token)])
+  await fetchStudents(scheduleId, token)
+  if (token === watchToken) {
+    await fetchExistingAttendances(scheduleId, token)
+  }
 })
 
 async function fetchStudents(scheduleId, token = null) {
@@ -64,7 +68,7 @@ async function fetchStudents(scheduleId, token = null) {
       students.value = []
       return
     }
-    const { data } = await studentsApi.list({ class_id: classId })
+    const { data } = await studentsApi.list({ class_id: classId, per_page: 100 })
     if (token !== null && token !== watchToken) return
     students.value = data.data?.data ?? []
     studentStatuses.value = {}
@@ -85,16 +89,15 @@ async function fetchExistingAttendances(scheduleId, token = null) {
     const { data } = await attendanceApi.report({
       schedule_id: scheduleId,
       date: selectedDate.value,
+      per_page: 100,
     })
     if (token !== null && token !== watchToken) return
     const existing = data.data?.data ?? []
     attendances.value = existing
 
-    existing.forEach((a) => {
-      const studentId = a.student_id || a.user_id
-      if (studentId && a.status) {
-        studentStatuses.value[studentId] = a.status
-      }
+    students.value.forEach((s) => {
+      const match = existing.find((a) => a.student_id === s.id || a.user_id === s.user_id)
+      studentStatuses.value[s.id] = match?.status || 'hadir'
     })
   } catch {
     attendances.value = []
@@ -121,21 +124,18 @@ async function saveAll() {
   success.value = ''
   try {
     const payload = {
-      schedule_id: selectedScheduleId.value,
+      schedule_id: Number(selectedScheduleId.value),
       date: selectedDate.value,
-      attendances: Object.entries(studentStatuses.value).map(([studentId, status]) => {
-        const student = students.value.find((s) => s.id == studentId)
-        return {
-          user_id: student?.user_id,
-          status,
-        }
-      }),
+      attendances: students.value.map((student) => ({
+        user_id: student.user_id,
+        status: studentStatuses.value[student.id] || 'hadir',
+      })),
     }
     await attendanceApi.session(payload)
     success.value = 'Absensi berhasil disimpan.'
     await fetchExistingAttendances(selectedScheduleId.value)
-  } catch {
-    error.value = 'Gagal menyimpan absensi.'
+  } catch (err) {
+    error.value = err.response?.data?.message || 'Gagal menyimpan absensi.'
   } finally {
     saving.value = false
   }
@@ -160,7 +160,7 @@ async function saveAll() {
           >
             <option value="">-- Pilih Jadwal --</option>
             <option v-for="s in schedules" :key="s.id" :value="s.id">
-              {{ s.subject?.name }} &middot; {{ s.class?.name }} &middot; {{ s.day }} ({{ s.start_time }} - {{ s.end_time }})
+              {{ s.subject?.name }} &middot; {{ s.class?.name }} &middot; {{ s.day_label || s.day }} ({{ s.start_time }} - {{ s.end_time }})
             </option>
           </select>
         </div>

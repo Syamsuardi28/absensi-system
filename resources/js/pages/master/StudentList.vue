@@ -12,14 +12,24 @@ const loading = ref(false)
 const error = ref('')
 const showModal = ref(false)
 const editing = ref(null)
-const form = ref({ name: '', email: '', nis: '', class_id: '', phone: '', password: '' })
+const form = ref({
+  name: '',
+  email: '',
+  nis: '',
+  class_id: '',
+  phone: '',
+  parent_name: '',
+  parent_phone: '',
+  parent_email: '',
+  password: '',
+})
 
 onMounted(() => { fetchStudents(); fetchClasses() })
 
 async function fetchStudents() {
   loading.value = true
   try {
-    const { data } = await studentsApi.list()
+    const { data } = await studentsApi.list({ per_page: 100 })
     students.value = data.data?.data ?? []
   } catch {
     students.value = []
@@ -30,7 +40,7 @@ async function fetchStudents() {
 
 async function fetchClasses() {
   try {
-    const { data } = await classesApi.list()
+    const { data } = await classesApi.list({ per_page: 100 })
     classes.value = data.data?.data ?? []
   } catch {
     classes.value = []
@@ -39,7 +49,17 @@ async function fetchClasses() {
 
 function openCreate() {
   editing.value = null
-  form.value = { name: '', email: '', nis: '', class_id: '', phone: '', password: '' }
+  form.value = {
+    name: '',
+    email: '',
+    nis: '',
+    class_id: '',
+    phone: '',
+    parent_name: '',
+    parent_phone: '',
+    parent_email: '',
+    password: '',
+  }
   showModal.value = true
 }
 
@@ -51,6 +71,9 @@ function openEdit(s) {
     nis: s.nis,
     class_id: s.class_id,
     phone: s.user?.phone || '',
+    parent_name: s.parent_name || '',
+    parent_phone: s.parent_phone || '',
+    parent_email: s.parent_email || '',
     password: '',
   }
   showModal.value = true
@@ -67,7 +90,9 @@ async function handleSave() {
     showModal.value = false
     await fetchStudents()
   } catch (err) {
-    error.value = err.response?.data?.message || 'Gagal menyimpan'
+    const errors = err.response?.data?.errors
+    const firstError = errors ? Object.values(errors).flat()[0] : null
+    error.value = firstError || err.response?.data?.message || 'Gagal menyimpan'
   }
 }
 
@@ -166,6 +191,13 @@ async function handleDelete(s) {
         </div>
         <div>
           <input v-model="form.phone" placeholder="Telepon" class="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-sm bg-slate-50 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <input v-model="form.parent_name" placeholder="Nama Orang Tua" class="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-sm bg-slate-50 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none" />
+          <input v-model="form.parent_phone" placeholder="No. HP Orang Tua" class="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-sm bg-slate-50 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none" />
+        </div>
+        <div>
+          <input v-model="form.parent_email" type="email" placeholder="Email Orang Tua (untuk notifikasi)" class="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-sm bg-slate-50 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none" />
         </div>
         <div>
           <input v-model="form.password" type="password" placeholder="Password" :required="!editing" class="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-sm bg-slate-50 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none" />

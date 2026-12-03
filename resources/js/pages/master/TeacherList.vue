@@ -19,7 +19,7 @@ onMounted(() => { fetchTeachers(); fetchSubjects() })
 async function fetchTeachers() {
   loading.value = true
   try {
-    const { data } = await teachersApi.list()
+    const { data } = await teachersApi.list({ per_page: 100 })
     teachers.value = data.data?.data ?? []
   } catch {
     teachers.value = []
@@ -30,7 +30,7 @@ async function fetchTeachers() {
 
 async function fetchSubjects() {
   try {
-    const { data } = await subjectsApi.list()
+    const { data } = await subjectsApi.list({ per_page: 100 })
     subjects.value = data.data?.data ?? []
   } catch {
     subjects.value = []

@@ -7,6 +7,11 @@ use Illuminate\Validation\Rule;
 
 class UpdateTeacherRequest extends FormRequest
 {
+    public function authorize(): bool
+    {
+        return true;
+    }
+
     public function rules(): array
     {
         $teacher = $this->route('teacher');

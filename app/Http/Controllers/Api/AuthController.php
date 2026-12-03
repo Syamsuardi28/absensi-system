@@ -9,6 +9,7 @@ use App\Services\QrCodeService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Laravel\Sanctum\PersonalAccessToken;
 
 class AuthController extends Controller
 {
@@ -52,7 +53,21 @@ class AuthController extends Controller
 
     public function logout(Request $request): JsonResponse
     {
-        $request->user()->currentAccessToken()->delete();
+        $user = $request->user();
+        $token = $user?->currentAccessToken();
+
+        if ($token instanceof PersonalAccessToken) {
+            $token->delete();
+        }
+
+        if (Auth::guard('web')->check()) {
+            Auth::guard('web')->logout();
+        }
+
+        if ($request->hasSession()) {
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+        }
 
         return response()->json([
             'success' => true,
@@ -62,10 +77,19 @@ class AuthController extends Controller
 
     public function me(Request $request): JsonResponse
     {
+        $user = $request->user();
+
+        if ($user->status?->value !== 'active') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Akun Anda dinonaktifkan.',
+            ], 403);
+        }
+
         return response()->json([
             'success' => true,
             'data' => [
-                'user' => new UserResource($request->user()->load('roles', 'teacher', 'student')),
+                'user' => new UserResource($user->load('roles', 'teacher', 'student.class')),
             ],
         ]);
     }

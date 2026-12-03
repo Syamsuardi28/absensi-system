@@ -11,7 +11,7 @@ class DashboardController extends Controller
 {
     public function summary(Request $request, DashboardService $dashboardService): JsonResponse
     {
-        $data = $dashboardService->getSummary();
+        $data = $dashboardService->getSummary($request->user());
 
         return response()->json([
             'success' => true,

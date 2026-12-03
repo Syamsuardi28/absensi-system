@@ -8,12 +8,14 @@ use App\Http\Requests\SchoolYear\UpdateSchoolYearRequest;
 use App\Http\Resources\SchoolYearResource;
 use App\Models\SchoolYear;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class SchoolYearController extends Controller
 {
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
-        $schoolYears = SchoolYear::latest()->paginate(20);
+        $perPage = min(max((int) $request->input('per_page', 20), 1), 200);
+        $schoolYears = SchoolYear::latest()->paginate($perPage);
 
         return response()->json([
             'success' => true,

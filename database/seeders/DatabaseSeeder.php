@@ -2,10 +2,17 @@
 
 namespace Database\Seeders;
 
+use App\Enums\DayEnum;
+use App\Enums\UserStatus;
+use App\Models\Schedule;
+use App\Models\SchoolClass;
 use App\Models\SchoolYear;
+use App\Models\Student;
+use App\Models\Subject;
 use App\Models\Teacher;
 use App\Models\User;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Str;
 use Spatie\Permission\Models\Role;
 
 class DatabaseSeeder extends Seeder
@@ -23,7 +30,8 @@ class DatabaseSeeder extends Seeder
             [
                 'name' => 'Super Admin',
                 'password' => bcrypt('password'),
-                'is_active' => true,
+                'status' => UserStatus::Active,
+                'qr_token' => (string) Str::uuid(),
             ]
         );
         $superAdmin->assignRole('super_admin');
@@ -33,42 +41,81 @@ class DatabaseSeeder extends Seeder
             [
                 'name' => 'Admin TU',
                 'password' => bcrypt('password'),
-                'is_active' => true,
+                'status' => UserStatus::Active,
+                'qr_token' => (string) Str::uuid(),
             ]
         );
         $admin->assignRole('admin');
 
-        $teacher = User::firstOrCreate(
+        $teacherUser = User::firstOrCreate(
             ['email' => 'guru@sekolah.test'],
             [
                 'name' => 'Guru Contoh',
                 'password' => bcrypt('password'),
-                'is_active' => true,
+                'status' => UserStatus::Active,
+                'qr_token' => (string) Str::uuid(),
             ]
         );
-        $teacher->assignRole('teacher');
+        $teacherUser->assignRole('teacher');
 
-        Teacher::firstOrCreate(
-            ['user_id' => $teacher->id],
+        $teacher = Teacher::firstOrCreate(
+            ['user_id' => $teacherUser->id],
             ['nip' => '198501012010011001']
         );
 
-        $student = User::firstOrCreate(
-            ['email' => 'siswa@sekolah.test'],
-            [
-                'name' => 'Siswa Contoh',
-                'password' => bcrypt('password'),
-                'is_active' => true,
-            ]
-        );
-        $student->assignRole('student');
-
-        SchoolYear::firstOrCreate(
+        $schoolYear = SchoolYear::firstOrCreate(
             ['name' => 'Tahun Ajaran 2025/2026'],
             [
                 'start_date' => '2025-07-14',
                 'end_date' => '2026-06-30',
                 'is_active' => true,
+            ]
+        );
+
+        $schoolClass = SchoolClass::firstOrCreate(
+            ['name' => 'X IPA 1', 'school_year_id' => $schoolYear->id],
+            ['homeroom_teacher_id' => $teacher->id]
+        );
+
+        $subject = Subject::firstOrCreate(
+            ['code' => 'MTK'],
+            ['name' => 'Matematika']
+        );
+
+        $teacher->subjects()->syncWithoutDetaching([$subject->id]);
+
+        $studentUser = User::firstOrCreate(
+            ['email' => 'siswa@sekolah.test'],
+            [
+                'name' => 'Siswa Contoh',
+                'password' => bcrypt('password'),
+                'status' => UserStatus::Active,
+                'qr_token' => (string) Str::uuid(),
+            ]
+        );
+        $studentUser->assignRole('student');
+
+        Student::firstOrCreate(
+            ['user_id' => $studentUser->id],
+            [
+                'class_id' => $schoolClass->id,
+                'nis' => '20250001',
+                'parent_name' => 'Orang Tua Siswa',
+                'parent_phone' => '081234567890',
+                'parent_email' => 'ortu@sekolah.test',
+            ]
+        );
+
+        Schedule::firstOrCreate(
+            [
+                'class_id' => $schoolClass->id,
+                'subject_id' => $subject->id,
+                'teacher_id' => $teacher->id,
+                'day' => DayEnum::Senin,
+            ],
+            [
+                'start_time' => '07:30',
+                'end_time' => '09:00',
             ]
         );
     }

@@ -25,10 +25,10 @@ async function fetchData() {
   loading.value = true
   try {
     const [{ data: sc }, { data: c }, { data: sb }, { data: t }] = await Promise.all([
-      schedulesApi.list(),
-      classesApi.list(),
-      subjectsApi.list(),
-      teachersApi.list(),
+      schedulesApi.list({ per_page: 100 }),
+      classesApi.list({ per_page: 100 }),
+      subjectsApi.list({ per_page: 100 }),
+      teachersApi.list({ per_page: 100 }),
     ])
     schedules.value = sc.data?.data ?? []
     classes.value = c.data?.data ?? []
@@ -74,7 +74,9 @@ async function handleSave() {
     showModal.value = false
     await fetchData()
   } catch (err) {
-    error.value = err.response?.data?.message || 'Gagal menyimpan'
+    const errors = err.response?.data?.errors
+    const firstError = errors ? Object.values(errors).flat()[0] : null
+    error.value = firstError || err.response?.data?.message || 'Gagal menyimpan'
   }
 }
 

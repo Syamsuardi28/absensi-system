@@ -19,9 +19,22 @@ class ScheduleResource extends JsonResource
             'teacher' => new TeacherResource($this->whenLoaded('teacher')),
             'day' => $this->day?->value,
             'day_label' => $this->day?->label(),
-            'start_time' => $this->start_time?->format('H:i'),
-            'end_time' => $this->end_time?->format('H:i'),
+            'start_time' => $this->formatTime($this->start_time),
+            'end_time' => $this->formatTime($this->end_time),
             'created_at' => $this->created_at,
         ];
+    }
+
+    private function formatTime(mixed $value): ?string
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        if ($value instanceof \DateTimeInterface) {
+            return $value->format('H:i');
+        }
+
+        return substr((string) $value, 0, 5);
     }
 }

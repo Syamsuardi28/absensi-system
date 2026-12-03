@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Services\QrCodeService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
@@ -18,9 +19,11 @@ class StudentController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
+        $perPage = min(max((int) $request->input('per_page', 20), 1), 200);
+
         $students = Student::with(['user', 'class'])
             ->when($request->class_id, fn ($q) => $q->where('class_id', $request->class_id))
-            ->paginate(20);
+            ->paginate($perPage);
 
         return response()->json([
             'success' => true,
@@ -78,11 +81,7 @@ class StudentController extends Controller
         $data = $request->validated();
 
         DB::transaction(function () use ($data, $student) {
-            $userData = array_filter([
-                'name' => $data['name'] ?? null,
-                'email' => $data['email'] ?? null,
-                'phone' => $data['phone'] ?? null,
-            ]);
+            $userData = Arr::only($data, ['name', 'email', 'phone']);
 
             if (! empty($data['password'])) {
                 $userData['password'] = Hash::make($data['password']);
@@ -92,13 +91,7 @@ class StudentController extends Controller
                 $student->user->update($userData);
             }
 
-            $studentData = array_filter([
-                'nis' => $data['nis'] ?? null,
-                'class_id' => $data['class_id'] ?? null,
-                'parent_name' => $data['parent_name'] ?? null,
-                'parent_phone' => $data['parent_phone'] ?? null,
-                'parent_email' => $data['parent_email'] ?? null,
-            ]);
+            $studentData = Arr::only($data, ['nis', 'class_id', 'parent_name', 'parent_phone', 'parent_email']);
 
             if ($studentData) {
                 $student->update($studentData);

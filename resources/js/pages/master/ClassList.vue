@@ -22,9 +22,9 @@ async function fetchData() {
   loading.value = true
   try {
     const [{ data: c }, { data: sy }, { data: t }] = await Promise.all([
-      classesApi.list(),
-      schoolYearsApi.list(),
-      teachersApi.list(),
+      classesApi.list({ per_page: 100 }),
+      schoolYearsApi.list({ per_page: 100 }),
+      teachersApi.list({ per_page: 100 }),
     ])
     classes.value = c.data?.data ?? []
     schoolYears.value = sy.data?.data ?? []

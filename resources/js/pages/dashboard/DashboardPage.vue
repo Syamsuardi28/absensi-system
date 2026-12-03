@@ -1,11 +1,13 @@
 <script setup>
-import { onMounted, computed } from 'vue'
+import { ref, onMounted, computed } from 'vue'
 import { useDashboardStore } from '../../stores/dashboard'
 import { useAuthStore } from '../../stores/auth'
+import qrApi from '../../api/modules/qr'
 import AdminLayout from '../../layouts/AdminLayout.vue'
 import TeacherLayout from '../../layouts/TeacherLayout.vue'
 import StudentLayout from '../../layouts/StudentLayout.vue'
 import StatusBadge from '../../components/common/StatusBadge.vue'
+import BaseModal from '../../components/common/BaseModal.vue'
 import {
   CheckCircleIcon,
   ClockIcon,
@@ -13,6 +15,7 @@ import {
   ExclamationTriangleIcon,
   XCircleIcon,
   UsersIcon,
+  QrCodeIcon,
 } from '@heroicons/vue/24/outline'
 
 const dashboard = useDashboardStore()
@@ -24,9 +27,27 @@ const layout = computed(() => {
   return StudentLayout
 })
 
+const showMyQr = ref(false)
+const myQr = ref(null)
+const loadingQr = ref(false)
+
 onMounted(() => {
   dashboard.fetchSummary()
 })
+
+async function openMyQr() {
+  showMyQr.value = true
+  if (myQr.value) return
+  loadingQr.value = true
+  try {
+    const { data } = await qrApi.my()
+    myQr.value = data.data
+  } catch {
+    myQr.value = null
+  } finally {
+    loadingQr.value = false
+  }
+}
 
 const statsCards = [
   { label: 'Hadir', key: 'hadir', icon: CheckCircleIcon, bg: 'bg-emerald-50', iconBg: 'bg-emerald-100', iconColor: 'text-emerald-600', ring: 'ring-emerald-500/20' },
@@ -108,8 +129,36 @@ const statsCards = [
               {{ new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) }}
             </p>
           </div>
+          <button
+            type="button"
+            @click="openMyQr"
+            class="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-blue-600 text-white rounded-xl hover:bg-blue-700 text-sm font-medium shadow-sm transition-all"
+          >
+            <QrCodeIcon class="w-4 h-4" />
+            Lihat QR Code Saya
+          </button>
         </div>
       </div>
     </div>
+
+    <BaseModal :show="showMyQr" title="QR Code Saya" max-width="max-w-sm" @close="showMyQr = false">
+      <div class="text-center">
+        <div v-if="loadingQr" class="py-10 flex justify-center">
+          <div class="w-8 h-8 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
+        </div>
+        <template v-else-if="myQr">
+          <img :src="myQr.qr_image" alt="QR Code Saya" class="mx-auto mb-4 rounded-xl border border-slate-200 max-w-[240px]" />
+          <p class="text-xs text-slate-500 mb-4">Tunjukkan QR Code ini saat melakukan scan absensi.</p>
+          <a
+            :href="myQr.qr_image"
+            :download="myQr.qr_image?.startsWith('data:image/svg+xml') ? 'qr-code-saya.svg' : 'qr-code-saya.png'"
+            class="inline-flex items-center justify-center px-4 py-2 bg-blue-600 text-white rounded-xl text-sm font-medium hover:bg-blue-700 transition-colors"
+          >
+            Unduh QR
+          </a>
+        </template>
+        <p v-else class="text-sm text-red-600 py-6">Gagal memuat QR Code.</p>
+      </div>
+    </BaseModal>
   </component>
 </template>

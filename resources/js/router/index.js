@@ -96,6 +96,10 @@ const routes = [
     component: () => import('../pages/report/ReportPage.vue'),
     meta: { requiresAuth: true, roles: ['super_admin', 'admin', 'teacher'] },
   },
+  {
+    path: '/:pathMatch(.*)*',
+    redirect: '/dashboard',
+  },
 ]
 
 const router = createRouter({
@@ -106,14 +110,7 @@ const router = createRouter({
 router.beforeEach(async (to, _from, next) => {
   const auth = useAuthStore()
 
-  if (to.meta.guest) {
-    if (auth.isAuthenticated) {
-      return next('/dashboard')
-    }
-    return next()
-  }
-
-  if (!auth.user) {
+  if (!auth.initialized && !auth.user) {
     try {
       await auth.fetchUser()
     } catch (err) {
@@ -121,8 +118,15 @@ router.beforeEach(async (to, _from, next) => {
     }
   }
 
+  if (to.meta.guest) {
+    if (auth.isAuthenticated) {
+      return next('/dashboard')
+    }
+    return next()
+  }
+
   if (to.meta.requiresAuth && !auth.isAuthenticated) {
-    return next('/login')
+    return next({ path: '/login', query: { redirect: to.fullPath } })
   }
 
   if (to.meta.roles && !to.meta.roles.some((r) => auth.user?.roles?.includes(r))) {

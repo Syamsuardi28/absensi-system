@@ -17,8 +17,10 @@ const layout = computed(() => {
 })
 
 const form = ref({ type: 'izin', start_date: '', end_date: '', reason: '', attachment: null })
+const fileInput = ref(null)
 const loading = ref(false)
 const error = ref('')
+const success = ref('')
 const requests = ref([])
 const loadingRequests = ref(false)
 
@@ -38,6 +40,7 @@ async function fetchMyRequests() {
 
 async function handleSubmit() {
   error.value = ''
+  success.value = ''
   loading.value = true
   try {
     const payload = new FormData()
@@ -48,9 +51,13 @@ async function handleSubmit() {
     if (form.value.attachment) payload.append('attachment', form.value.attachment)
     await leaveApi.submit(payload)
     form.value = { type: 'izin', start_date: '', end_date: '', reason: '', attachment: null }
-    fetchMyRequests()
+    if (fileInput.value) fileInput.value.value = ''
+    success.value = 'Pengajuan izin berhasil dikirim.'
+    await fetchMyRequests()
   } catch (err) {
-    error.value = err.response?.data?.message || 'Gagal mengirim pengajuan.'
+    const errors = err.response?.data?.errors
+    const firstError = errors ? Object.values(errors).flat()[0] : null
+    error.value = firstError || err.response?.data?.message || 'Gagal mengirim pengajuan.'
   } finally {
     loading.value = false
   }
@@ -74,6 +81,7 @@ function formatDate(d) {
     <div class="max-w-lg bg-white rounded-2xl shadow-sm border border-slate-200 p-6 mb-8">
       <form @submit.prevent="handleSubmit" class="space-y-4">
         <div v-if="error" class="p-3.5 text-sm text-red-700 bg-red-50 border border-red-200 rounded-xl">{{ error }}</div>
+        <div v-if="success" class="p-3.5 text-sm text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl">{{ success }}</div>
 
         <div>
           <label class="block text-sm font-medium text-slate-700 mb-1.5">Jenis</label>
@@ -102,7 +110,7 @@ function formatDate(d) {
 
         <div>
           <label class="block text-sm font-medium text-slate-700 mb-1.5">Lampiran (opsional)</label>
-          <input type="file" @change="(e) => (form.attachment = e.target.files[0])" class="w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100" />
+          <input ref="fileInput" type="file" accept=".jpg,.jpeg,.png,.pdf" @change="(e) => (form.attachment = e.target.files[0])" class="w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100" />
         </div>
 
         <button
@@ -153,9 +161,10 @@ function formatDate(d) {
               <td class="px-6 py-3 text-sm text-slate-600 max-w-xs truncate">{{ req.reason }}</td>
               <td class="px-6 py-3">
                 <StatusBadge :variant="req.status">{{ req.status_label }}</StatusBadge>
+                <p v-if="req.rejection_note" class="text-xs text-red-600 mt-1">{{ req.rejection_note }}</p>
               </td>
               <td class="px-6 py-3 text-sm">
-                <a v-if="req.attachment_path" :href="req.attachment_path" target="_blank" class="inline-flex items-center gap-1 text-blue-600 hover:underline">
+                <a v-if="req.attachment_url || req.attachment_path" :href="req.attachment_url || `/storage/${req.attachment_path}`" target="_blank" class="inline-flex items-center gap-1 text-blue-600 hover:underline">
                   <DocumentTextIcon class="w-4 h-4" /> Lihat
                 </a>
                 <span v-else class="text-slate-400">-</span>

@@ -22,6 +22,7 @@ class AlpaNotification extends Notification
 
     public function toMail(object $notifiable): MailMessage
     {
+        $this->attendance->loadMissing('user');
         $studentName = $this->attendance->user->name;
         $date = $this->attendance->scan_time->format('d F Y');
 
@@ -34,6 +35,8 @@ class AlpaNotification extends Notification
 
     public function toArray(object $notifiable): array
     {
+        $this->attendance->loadMissing('user');
+
         return [
             'attendance_id' => $this->attendance->id,
             'student_name' => $this->attendance->user->name,

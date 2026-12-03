@@ -11,7 +11,7 @@ const loading = ref(false)
 const error = ref('')
 const showModal = ref(false)
 const editing = ref(null)
-const form = ref({ name: '', start_date: '', end_date: '' })
+const form = ref({ name: '', start_date: '', end_date: '', is_active: false })
 
 onMounted(fetchData)
 
@@ -29,13 +29,13 @@ async function fetchData() {
 
 function openCreate() {
   editing.value = null
-  form.value = { name: '', start_date: '', end_date: '' }
+  form.value = { name: '', start_date: '', end_date: '', is_active: false }
   showModal.value = true
 }
 
 function openEdit(sy) {
   editing.value = sy
-  form.value = { name: sy.name, start_date: sy.start_date, end_date: sy.end_date }
+  form.value = { name: sy.name, start_date: sy.start_date, end_date: sy.end_date, is_active: Boolean(sy.is_active) }
   showModal.value = true
 }
 
@@ -145,6 +145,10 @@ async function handleDelete(sy) {
         <div>
           <input v-model="form.end_date" type="date" required class="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-sm bg-slate-50 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none" />
         </div>
+        <label class="flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
+          <input v-model="form.is_active" type="checkbox" class="rounded border-slate-300 text-blue-600 focus:ring-blue-500/20" />
+          Jadikan Tahun Ajaran Aktif
+        </label>
         <div class="flex gap-3 pt-3">
           <button type="submit" class="flex-1 bg-blue-600 text-white rounded-xl px-4 py-2.5 font-medium shadow-sm hover:shadow-md hover:bg-blue-700 transition-all">Simpan</button>
           <button type="button" @click="showModal = false" class="px-6 py-2.5 border border-slate-200 rounded-xl hover:bg-slate-50 font-medium text-sm text-slate-600 shadow-sm hover:shadow-md transition-all">Batal</button>

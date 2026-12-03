@@ -7,6 +7,7 @@ use Endroid\QrCode\Builder\Builder;
 use Endroid\QrCode\Encoding\Encoding;
 use Endroid\QrCode\ErrorCorrectionLevel;
 use Endroid\QrCode\Writer\PngWriter;
+use Endroid\QrCode\Writer\SvgWriter;
 use Illuminate\Support\Str;
 
 class QrCodeService
@@ -33,15 +34,17 @@ class QrCodeService
 
     public function renderQrImage(string $token): string
     {
-        $result = Builder::create()
-            ->writer(new PngWriter)
-            ->data($token)
-            ->encoding(new Encoding('UTF-8'))
-            ->errorCorrectionLevel(ErrorCorrectionLevel::High)
-            ->size(300)
-            ->margin(10)
-            ->build();
+        $writer = extension_loaded('gd') ? new PngWriter : new SvgWriter;
 
-        return $result->getDataUri();
+        $builder = new Builder(
+            writer: $writer,
+            data: $token,
+            encoding: new Encoding('UTF-8'),
+            errorCorrectionLevel: ErrorCorrectionLevel::High,
+            size: 300,
+            margin: 10,
+        );
+
+        return $builder->build()->getDataUri();
     }
 }

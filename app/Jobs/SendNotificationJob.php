@@ -2,6 +2,8 @@
 
 namespace App\Jobs;
 
+use App\Models\Attendance;
+use App\Models\LeaveRequest;
 use App\Models\Notification;
 use App\Models\User;
 use App\Notifications\AlpaNotification;
@@ -11,7 +13,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
-use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Notification as NotificationFacade;
 
 class SendNotificationJob implements ShouldQueue
 {
@@ -43,14 +45,18 @@ class SendNotificationJob implements ShouldQueue
     {
         try {
             if ($this->type === 'alpa_alert' && ! empty($this->payload['attendance_id'])) {
-                $attendance = \App\Models\Attendance::find($this->payload['attendance_id']);
+                $attendance = Attendance::with('user.student')->find($this->payload['attendance_id']);
                 if ($attendance) {
-                    Mail::to($this->user->email)->queue(new AlpaNotification($attendance));
+                    $recipient = $attendance->user?->student?->parent_email ?: $this->user->email;
+                    if ($recipient) {
+                        NotificationFacade::route('mail', $recipient)
+                            ->notify(new AlpaNotification($attendance));
+                    }
                 }
             } elseif ($this->type === 'leave_decision' && ! empty($this->payload['leave_request_id'])) {
-                $leaveRequest = \App\Models\LeaveRequest::find($this->payload['leave_request_id']);
-                if ($leaveRequest) {
-                    Mail::to($this->user->email)->queue(new LeaveStatusNotification($leaveRequest));
+                $leaveRequest = LeaveRequest::find($this->payload['leave_request_id']);
+                if ($leaveRequest && $this->user->email) {
+                    $this->user->notify(new LeaveStatusNotification($leaveRequest));
                 }
             }
 

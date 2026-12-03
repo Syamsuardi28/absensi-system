@@ -4,23 +4,30 @@ namespace App\Services;
 
 use App\Models\Attendance;
 use App\Models\Student;
+use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
 class DashboardService
 {
-    public function getSummary(): array
+    public function getSummary(?User $user = null): array
     {
         $today = now()->toDateString();
 
-        $todayStats = Attendance::whereDate('scan_time', $today)
+        $baseQuery = Attendance::whereDate('scan_time', $today);
+
+        if ($user && $user->isStudent() && ! $user->isAdmin() && ! $user->isTeacher()) {
+            $baseQuery->where('user_id', $user->id);
+        }
+
+        $todayStats = (clone $baseQuery)
             ->select('status', DB::raw('count(*) as total'))
             ->groupBy('status')
             ->pluck('total', 'status');
 
         $totalStudents = Student::count();
 
-        $recentAttendances = Attendance::with(['user.student.class'])
-            ->whereDate('scan_time', $today)
+        $recentAttendances = (clone $baseQuery)
+            ->with(['user.student.class'])
             ->latest('scan_time')
             ->limit(10)
             ->get()

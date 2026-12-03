@@ -9,152 +9,199 @@ use App\Models\Attendance;
 use App\Models\Schedule;
 use App\Models\User;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
 
 class AttendanceService
 {
     public function recordScan(User $user, ?Schedule $schedule = null): Attendance
     {
         $now = Carbon::now();
+        $gracePeriod = (int) config('attendance.grace_period', 15);
 
-        $existing = Attendance::where('user_id', $user->id)
+        if ($schedule) {
+            if ($user->isStudent() && $user->student && $user->student->class_id !== $schedule->class_id) {
+                throw new \RuntimeException('Jadwal ini bukan untuk kelas Anda.');
+            }
+
+            $existingSession = Attendance::where('user_id', $user->id)
+                ->whereDate('scan_time', $now->toDateString())
+                ->where('type', AttendanceType::Session)
+                ->where('schedule_id', $schedule->id)
+                ->exists();
+
+            if ($existingSession) {
+                throw new \RuntimeException('Anda sudah melakukan absensi untuk sesi ini hari ini.');
+            }
+
+            $start = $now->copy()->setTimeFromTimeString((string) $schedule->start_time);
+            $status = $now->gt($start->copy()->addMinutes($gracePeriod))
+                ? AttendanceStatus::Terlambat
+                : AttendanceStatus::Hadir;
+
+            $attendance = Attendance::create([
+                'user_id' => $user->id,
+                'schedule_id' => $schedule->id,
+                'type' => AttendanceType::Session,
+                'status' => $status,
+                'scan_time' => $now,
+            ]);
+
+            AuditLogService::log('attendance_scan_session', Attendance::class, $attendance->id, $user);
+
+            return $attendance->load(['user', 'schedule.subject', 'schedule.class']);
+        }
+
+        $existingSelfIn = Attendance::where('user_id', $user->id)
             ->whereDate('scan_time', $now->toDateString())
-            ->where('type', $schedule ? AttendanceType::Session : AttendanceType::SelfIn)
-            ->when($schedule, fn ($q) => $q->where('schedule_id', $schedule->id))
+            ->where('type', AttendanceType::SelfIn)
             ->first();
+
+        if ($existingSelfIn && in_array($existingSelfIn->status, [AttendanceStatus::Izin, AttendanceStatus::Sakit], true)) {
+            throw new \RuntimeException('Anda sedang dalam status '.$existingSelfIn->status->label().' hari ini.');
+        }
 
         $existingSelfOut = Attendance::where('user_id', $user->id)
             ->whereDate('scan_time', $now->toDateString())
             ->where('type', AttendanceType::SelfOut)
             ->exists();
 
-        if ($existing) {
-            throw new \RuntimeException('Anda sudah melakukan absensi hari ini.');
+        if ($existingSelfOut) {
+            throw new \RuntimeException('Anda sudah melakukan absensi masuk dan pulang hari ini.');
         }
 
-        $status = AttendanceStatus::Hadir;
+        if ($existingSelfIn) {
+            $attendance = Attendance::create([
+                'user_id' => $user->id,
+                'type' => AttendanceType::SelfOut,
+                'status' => AttendanceStatus::Hadir,
+                'scan_time' => $now,
+            ]);
 
-        if (! $schedule) {
-            if ($existingSelfOut) {
-                throw new \RuntimeException('Anda sudah melakukan absensi pulang hari ini.');
-            }
+            AuditLogService::log('attendance_scan_out', Attendance::class, $attendance->id, $user);
 
-            $hasSelfIn = Attendance::where('user_id', $user->id)
-                ->whereDate('scan_time', $now->toDateString())
-                ->where('type', AttendanceType::SelfIn)
-                ->exists();
-
-            if ($hasSelfIn) {
-                $attendance = Attendance::create([
-                    'user_id' => $user->id,
-                    'type' => AttendanceType::SelfOut,
-                    'status' => AttendanceStatus::Hadir,
-                    'scan_time' => $now,
-                ]);
-
-                AuditLogService::log('attendance_scan_out', Attendance::class, $attendance->id, $user);
-
-                return $attendance->load('user');
-            }
-
-            $cutoffTime = Carbon::now()->setTimeFromTimeString(
-                config('attendance.entry_cutoff', '07:30')
-            );
-            $gracePeriod = (int) config('attendance.grace_period', 15);
-            if ($now->gt($cutoffTime->addMinutes($gracePeriod))) {
-                $status = AttendanceStatus::Terlambat;
-            }
-
-            $type = AttendanceType::SelfIn;
-        } else {
-            $start = Carbon::parse($schedule->start_time);
-            $gracePeriod = (int) config('attendance.grace_period', 15);
-            if ($now->gt($start->addMinutes($gracePeriod))) {
-                $status = AttendanceStatus::Terlambat;
-            }
-
-            $type = AttendanceType::Session;
+            return $attendance->load('user');
         }
+
+        $cutoffTime = $now->copy()->setTimeFromTimeString(
+            (string) config('attendance.entry_cutoff', '07:30')
+        );
+        $status = $now->gt($cutoffTime->copy()->addMinutes($gracePeriod))
+            ? AttendanceStatus::Terlambat
+            : AttendanceStatus::Hadir;
 
         $attendance = Attendance::create([
             'user_id' => $user->id,
-            'schedule_id' => $schedule?->id,
-            'type' => $type,
+            'schedule_id' => null,
+            'type' => AttendanceType::SelfIn,
             'status' => $status,
             'scan_time' => $now,
         ]);
 
         AuditLogService::log('attendance_scan', Attendance::class, $attendance->id, $user);
 
-        if ($status === AttendanceStatus::Alpa && $user->student?->parent_email) {
-            SendNotificationJob::dispatch($user, 'email', 'alpa_alert', [
-                'attendance_id' => $attendance->id,
-                'student_name' => $user->name,
-                'date' => $now->toDateString(),
-            ]);
-        }
-
         return $attendance->load('user');
     }
 
-    public function recordSession(int $scheduleId, array $studentStatuses, User $recordedBy): array
+    public function recordSession(int $scheduleId, array $studentStatuses, User $recordedBy, ?string $date = null): array
     {
-        $results = [];
+        $targetDate = $date ? Carbon::parse($date) : Carbon::now();
+        $scanTime = $targetDate->isToday()
+            ? Carbon::now()
+            : $targetDate->copy()->setTime(8, 0, 0);
 
-        foreach ($studentStatuses as $item) {
-            $existing = Attendance::where('user_id', $item['user_id'])
-                ->where('schedule_id', $scheduleId)
-                ->whereDate('scan_time', Carbon::now()->toDateString())
-                ->first();
+        return DB::transaction(function () use ($scheduleId, $studentStatuses, $recordedBy, $targetDate, $scanTime) {
+            $results = [];
 
-            if ($existing) {
-                continue;
-            }
+            foreach ($studentStatuses as $item) {
+                $status = AttendanceStatus::from($item['status']);
 
-            $status = AttendanceStatus::from($item['status']);
+                $existing = Attendance::where('user_id', $item['user_id'])
+                    ->where('schedule_id', $scheduleId)
+                    ->where('type', AttendanceType::Session)
+                    ->whereDate('scan_time', $targetDate->toDateString())
+                    ->first();
 
-            $results[] = Attendance::create([
-                'user_id' => $item['user_id'],
-                'schedule_id' => $scheduleId,
-                'type' => AttendanceType::Session,
-                'status' => $status,
-                'scan_time' => now(),
-                'notes' => $item['notes'] ?? null,
-                'recorded_by' => $recordedBy->id,
-            ]);
+                $previousStatus = $existing?->status;
 
-            if ($status === AttendanceStatus::Alpa) {
-                $student = User::find($item['user_id']);
-                if ($student?->student?->parent_email) {
-                    SendNotificationJob::dispatch($student, 'email', 'alpa_alert', [
-                        'student_name' => $student->name,
-                        'date' => now()->toDateString(),
+                if ($existing) {
+                    $existing->update([
+                        'status' => $status,
+                        'notes' => $item['notes'] ?? $existing->notes,
+                        'recorded_by' => $recordedBy->id,
+                    ]);
+                    $attendance = $existing->fresh();
+                } else {
+                    $attendance = Attendance::create([
+                        'user_id' => $item['user_id'],
+                        'schedule_id' => $scheduleId,
+                        'type' => AttendanceType::Session,
+                        'status' => $status,
+                        'scan_time' => $scanTime,
+                        'notes' => $item['notes'] ?? null,
+                        'recorded_by' => $recordedBy->id,
                     ]);
                 }
-            }
-        }
 
-        return $results;
+                AuditLogService::log('attendance_session', Attendance::class, $attendance->id, $recordedBy, [
+                    'schedule_id' => $scheduleId,
+                    'status' => $status->value,
+                    'date' => $targetDate->toDateString(),
+                ]);
+
+                $results[] = $attendance;
+
+                if ($status === AttendanceStatus::Alpa && $previousStatus !== AttendanceStatus::Alpa) {
+                    $student = User::with('student')->find($item['user_id']);
+                    if ($student?->student?->parent_email) {
+                        SendNotificationJob::dispatch($student, 'email', 'alpa_alert', [
+                            'attendance_id' => $attendance->id,
+                            'student_name' => $student->name,
+                            'date' => $targetDate->toDateString(),
+                        ]);
+                    }
+                }
+            }
+
+            return $results;
+        });
     }
 
-    public function getHistory(User $user, ?string $month = null, ?string $year = null)
+    public function getHistory(User $user, ?string $month = null, ?string $year = null, int $perPage = 20)
     {
         $query = Attendance::where('user_id', $user->id)
             ->with(['schedule.subject', 'schedule.class']);
 
-        if ($month && $year) {
-            $query->whereMonth('scan_time', $month)->whereYear('scan_time', $year);
+        if ($month) {
+            $query->whereMonth('scan_time', $month);
         }
 
-        return $query->latest('scan_time')->paginate(20);
+        if ($year) {
+            $query->whereYear('scan_time', $year);
+        }
+
+        return $query->latest('scan_time')->paginate($perPage);
     }
 
     public function getReport(array $filters)
     {
+        $perPage = min(max((int) ($filters['per_page'] ?? 20), 1), 200);
+
         $query = Attendance::query()
-            ->with(['user.student.class', 'user.teacher', 'schedule']);
+            ->with(['user.student.class', 'user.teacher', 'schedule.class', 'schedule.subject']);
 
         if (! empty($filters['class_id'])) {
-            $query->whereHas('user.student', fn ($q) => $q->where('class_id', $filters['class_id']));
+            $query->where(function ($q) use ($filters) {
+                $q->whereHas('user.student', fn ($sq) => $sq->where('class_id', $filters['class_id']))
+                    ->orWhereHas('schedule', fn ($sq) => $sq->where('class_id', $filters['class_id']));
+            });
+        }
+
+        if (! empty($filters['schedule_id'])) {
+            $query->where('schedule_id', $filters['schedule_id']);
+        }
+
+        if (! empty($filters['date'])) {
+            $query->whereDate('scan_time', $filters['date']);
         }
 
         if (! empty($filters['start_date'])) {
@@ -169,6 +216,6 @@ class AttendanceService
             $query->where('status', $filters['status']);
         }
 
-        return $query->latest('scan_time')->paginate(20);
+        return $query->latest('scan_time')->paginate($perPage);
     }
 }

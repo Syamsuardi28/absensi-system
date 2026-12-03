@@ -21,20 +21,21 @@ const phase = ref('scan')
 const resultStatus = ref('')
 const resultName = ref('')
 const resultTime = ref('')
-const scanError = ref(false)
+const cameraError = ref('')
 
 async function handleScan(token) {
   try {
-    const response = await attendanceStore.scan(token)
-    scanError.value = false
+    await attendanceStore.scan(token)
+    cameraError.value = ''
     resultStatus.value = 'success'
-    resultName.value = attendanceStore.scanResult?.user?.name || ''
-    resultTime.value = attendanceStore.scanResult?.scan_time
-      ? new Date(attendanceStore.scanResult.scan_time).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
+    const res = attendanceStore.scanResult
+    const label = [res?.type_label, res?.status_label].filter(Boolean).join(' • ')
+    resultName.value = label ? `${res?.user?.name || ''} (${label})` : (res?.user?.name || '')
+    resultTime.value = res?.scan_time
+      ? new Date(res.scan_time).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
       : ''
     phase.value = 'result'
   } catch (err) {
-    scanError.value = true
     resultStatus.value = 'error'
     attendanceStore.scanResult = {
       message: err.response?.data?.message || 'Gagal memproses absensi.',
@@ -44,13 +45,13 @@ async function handleScan(token) {
 }
 
 function handleScannerError(err) {
-  scanError.value = true
+  cameraError.value = typeof err === 'string' ? err : 'Gagal mengakses kamera. Pastikan Anda telah memberikan izin kamera.'
 }
 
 function handleRetry() {
   phase.value = 'scan'
   attendanceStore.scanResult = null
-  scanError.value = false
+  cameraError.value = ''
 }
 </script>
 
@@ -84,8 +85,8 @@ function handleRetry() {
         @error="handleScannerError"
       />
 
-      <div v-if="scanError && phase !== 'result'" class="mt-4 p-3.5 text-sm text-red-700 bg-red-50 border border-red-200 rounded-xl">
-        Gagal mengakses kamera. Pastikan Anda telah memberikan izin kamera.
+      <div v-if="cameraError && phase !== 'result'" class="mt-4 p-3.5 text-sm text-red-700 bg-red-50 border border-red-200 rounded-xl">
+        {{ cameraError }}
       </div>
     </div>
   </component>

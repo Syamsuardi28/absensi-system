@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Services\QrCodeService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
@@ -18,8 +19,10 @@ class TeacherController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
+        $perPage = min(max((int) $request->input('per_page', 20), 1), 200);
+
         $teachers = Teacher::with(['user', 'subjects'])
-            ->paginate(20);
+            ->paginate($perPage);
 
         return response()->json([
             'success' => true,
@@ -77,11 +80,7 @@ class TeacherController extends Controller
         $data = $request->validated();
 
         DB::transaction(function () use ($data, $teacher) {
-            $userData = array_filter([
-                'name' => $data['name'] ?? null,
-                'email' => $data['email'] ?? null,
-                'phone' => $data['phone'] ?? null,
-            ]);
+            $userData = Arr::only($data, ['name', 'email', 'phone']);
 
             if (! empty($data['password'])) {
                 $userData['password'] = Hash::make($data['password']);
@@ -91,7 +90,7 @@ class TeacherController extends Controller
                 $teacher->user->update($userData);
             }
 
-            $teacherData = array_filter(['nip' => $data['nip'] ?? null]);
+            $teacherData = Arr::only($data, ['nip']);
             if ($teacherData) {
                 $teacher->update($teacherData);
             }

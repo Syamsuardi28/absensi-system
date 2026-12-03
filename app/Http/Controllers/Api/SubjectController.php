@@ -8,12 +8,14 @@ use App\Http\Requests\Subject\UpdateSubjectRequest;
 use App\Http\Resources\SubjectResource;
 use App\Models\Subject;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class SubjectController extends Controller
 {
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
-        $subjects = Subject::latest()->paginate(20);
+        $perPage = min(max((int) $request->input('per_page', 20), 1), 200);
+        $subjects = Subject::latest()->paginate($perPage);
 
         return response()->json([
             'success' => true,

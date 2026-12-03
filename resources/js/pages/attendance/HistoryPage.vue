@@ -60,7 +60,11 @@ function formatTime(dateStr) {
 }
 
 function getAbsenceType(item) {
-  return item.type === 'self' ? 'Mandiri' : 'Sesi'
+  if (item.type_label) return item.type_label
+  if (item.type === 'self_in') return 'Absensi Masuk'
+  if (item.type === 'self_out') return 'Absensi Pulang'
+  if (item.type === 'session') return 'Absensi Sesi'
+  return item.type || '-'
 }
 
 onMounted(loadHistory)

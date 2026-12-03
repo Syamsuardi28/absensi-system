@@ -14,11 +14,13 @@ class ScheduleController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
+        $perPage = min(max((int) $request->input('per_page', 20), 1), 200);
+
         $schedules = Schedule::with(['class', 'subject', 'teacher.user'])
             ->when($request->class_id, fn ($q) => $q->where('class_id', $request->class_id))
             ->when($request->teacher_id, fn ($q) => $q->where('teacher_id', $request->teacher_id))
             ->when($request->day, fn ($q) => $q->where('day', $request->day))
-            ->paginate(20);
+            ->paginate($perPage);
 
         return response()->json([
             'success' => true,

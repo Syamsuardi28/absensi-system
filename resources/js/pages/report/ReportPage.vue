@@ -36,7 +36,7 @@ onMounted(fetchClasses)
 
 async function fetchClasses() {
   try {
-    const { data } = await classesApi.list()
+    const { data } = await classesApi.list({ per_page: 100 })
     classes.value = data.data?.data ?? []
   } catch {
     classes.value = []
@@ -156,8 +156,8 @@ function formatTime(d) {
               <td class="px-6 py-3">
                 <StatusBadge :variant="item.status ?? 'default'">{{ item.status_label ?? item.status ?? '-' }}</StatusBadge>
               </td>
-              <td class="px-6 py-3 text-sm text-slate-500">{{ item.class_name ?? item.class?.name ?? '-' }}</td>
-              <td class="px-6 py-3 text-sm text-slate-500 capitalize">{{ item.type === 'self' ? 'Mandiri' : item.type === 'session' ? 'Sesi' : item.type || '-' }}</td>
+              <td class="px-6 py-3 text-sm text-slate-500">{{ item.user?.student?.class_name ?? item.schedule?.class?.name ?? '-' }}</td>
+              <td class="px-6 py-3 text-sm text-slate-500">{{ item.type_label ?? (item.type === 'self_in' ? 'Absensi Masuk' : item.type === 'self_out' ? 'Absensi Pulang' : item.type === 'session' ? 'Absensi Sesi' : item.type || '-') }}</td>
             </tr>
           </tbody>
         </table>

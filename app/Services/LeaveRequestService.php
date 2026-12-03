@@ -40,12 +40,18 @@ class LeaveRequestService
             ->paginate(20);
     }
 
-    public function getPending(): LengthAwarePaginator
+    public function getPending(?User $actor = null): LengthAwarePaginator
     {
-        return LeaveRequest::where('status', LeaveStatus::Pending->value)
-            ->with('user')
-            ->latest()
-            ->paginate(20);
+        $query = LeaveRequest::where('status', LeaveStatus::Pending->value)
+            ->with('user.student.class');
+
+        if ($actor && $actor->isTeacher() && ! $actor->isAdmin()) {
+            $classIds = $actor->teacher?->classIds() ?? collect();
+
+            $query->whereHas('user.student', fn ($q) => $q->whereIn('class_id', $classIds));
+        }
+
+        return $query->latest()->paginate(20);
     }
 
     private function syncAttendanceOnDecision(LeaveRequest $leaveRequest, string $decision): void

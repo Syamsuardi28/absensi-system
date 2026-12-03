@@ -39,7 +39,9 @@ class AuthController extends Controller
             $qrService->generate($user);
         }
 
-        $token = $user->createToken('auth-token')->plainTextToken;
+        $token = $request->attributes->get('sanctum') === true
+            ? null
+            : $user->createToken('auth-token')->plainTextToken;
 
         return response()->json([
             'success' => true,

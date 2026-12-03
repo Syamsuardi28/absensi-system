@@ -85,7 +85,7 @@ async function loadHistory() {
       <p class="text-sm text-slate-500 mt-1">Riwayat kehadiran Anda</p>
     </div>
 
-    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+    <div class="surface-solid rounded-[12px] overflow-hidden">
       <div class="p-6 border-b border-slate-100">
         <div class="flex flex-wrap items-end gap-3">
           <div>
@@ -108,7 +108,7 @@ async function loadHistory() {
           </div>
           <button
             @click="loadHistory"
-            class="inline-flex items-center gap-2 px-4 py-2.5 bg-blue-600 text-white rounded-xl hover:bg-blue-700 text-sm font-medium shadow-sm hover:shadow-md transition-all"
+            class="inline-flex items-center gap-2 px-4 py-2.5 bg-primary-strong text-white rounded-full hover:bg-primary text-sm font-medium shadow-sm hover:shadow-md transition-all"
           >
             <FunnelIcon class="w-4 h-4" />
             Filter
@@ -135,7 +135,7 @@ async function loadHistory() {
                     <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" />
                     <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
                   </svg>
-                  <p class="text-sm text-slate-400">Memuat data...</p>
+                  <p class="text-sm text-slate-500">Memuat data...</p>
                 </div>
               </td>
             </tr>
@@ -144,7 +144,7 @@ async function loadHistory() {
               <td colspan="5" class="px-5 py-3.5">
                 <div class="flex flex-col items-center justify-center py-12 animate-fade-in-up">
                   <ClockIcon class="w-12 h-12 text-slate-300 mb-3" />
-                  <p class="text-sm text-slate-400">Belum ada riwayat absensi.</p>
+                  <p class="text-sm text-slate-500">Belum ada riwayat absensi.</p>
                 </div>
               </td>
             </tr>

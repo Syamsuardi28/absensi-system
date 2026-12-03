@@ -6,6 +6,8 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\ClassController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\LeaveRequestController;
+use App\Http\Controllers\Api\NotificationTemplateController;
+use App\Http\Controllers\Api\PasswordResetController;
 use App\Http\Controllers\Api\QrController;
 use App\Http\Controllers\Api\ScheduleController;
 use App\Http\Controllers\Api\SchoolYearController;
@@ -17,8 +19,10 @@ use Illuminate\Support\Facades\Route;
 Route::prefix('v1')->group(function () {
     Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:5,1');
     Route::post('/auth/logout', [AuthController::class, 'logout'])->middleware('auth:sanctum');
+    Route::post('/auth/forgot-password', [PasswordResetController::class, 'forgot'])->middleware('throttle:3,1');
+    Route::post('/auth/reset-password', [PasswordResetController::class, 'reset'])->middleware('throttle:5,1');
 
-    Route::middleware('auth:sanctum')->group(function () {
+    Route::middleware(['auth:sanctum', 'active'])->group(function () {
         Route::get('/auth/me', [AuthController::class, 'me']);
 
         Route::get('/dashboard/summary', [DashboardController::class, 'summary']);
@@ -30,6 +34,8 @@ Route::prefix('v1')->group(function () {
 
         Route::post('/leave-requests', [LeaveRequestController::class, 'store']);
         Route::get('/leave-requests/my', [LeaveRequestController::class, 'myRequests']);
+        Route::get('/leave-requests/{leaveRequest}/attachment', [LeaveRequestController::class, 'attachment'])
+            ->name('leave-requests.attachment');
 
         Route::middleware('role:super_admin|admin|teacher')->group(function () {
             Route::get('/classes', [ClassController::class, 'index']);
@@ -39,6 +45,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/schedules', [ScheduleController::class, 'index']);
             Route::get('/schedules/{schedule}', [ScheduleController::class, 'show']);
             Route::get('/attendance/report', [AttendanceController::class, 'report']);
+            Route::get('/attendance/export', [AttendanceController::class, 'export']);
 
             Route::get('/leave-requests/pending', [LeaveRequestController::class, 'pending']);
             Route::patch('/leave-requests/{id}/approve', [LeaveRequestController::class, 'approve']);
@@ -56,6 +63,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/qr/{userId}', [QrController::class, 'show']);
             Route::post('/qr/regenerate/{userId}', [QrController::class, 'regenerate']);
             Route::get('/audit-logs', [AuditLogController::class, 'index']);
+            Route::apiResource('notification-templates', NotificationTemplateController::class)->except(['show']);
         });
     });
 });

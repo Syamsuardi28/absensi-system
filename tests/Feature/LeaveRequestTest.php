@@ -7,7 +7,7 @@ use App\Enums\LeaveStatus;
 use App\Models\Attendance;
 use App\Models\LeaveRequest;
 use App\Models\User;
-use App\Notifications\LeaveStatusNotification;
+use App\Notifications\TemplatedNotification;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -28,7 +28,7 @@ class LeaveRequestTest extends TestCase
 
     public function test_student_can_submit_leave_request_and_teacher_can_approve_multiday_leave(): void
     {
-        Storage::fake('public');
+        Storage::fake('local');
         Notification::fake();
 
         $student = User::where('email', 'siswa@sekolah.test')->first();
@@ -78,7 +78,7 @@ class LeaveRequestTest extends TestCase
         );
         $this->assertTrue($attendances->every(fn ($a) => $a->status === AttendanceStatus::Sakit));
 
-        Notification::assertSentTo($student, LeaveStatusNotification::class);
+        Notification::assertSentOnDemand(TemplatedNotification::class);
 
         // Cannot approve an already approved request
         $this->patchJson("/api/v1/leave-requests/{$leaveId}/approve")->assertStatus(403);
@@ -110,6 +110,6 @@ class LeaveRequestTest extends TestCase
             ->assertJsonPath('data.rejection_note', 'Bertepatan dengan ujian');
 
         $this->assertDatabaseCount('attendances', 0);
-        Notification::assertSentTo($student, LeaveStatusNotification::class);
+        Notification::assertSentOnDemand(TemplatedNotification::class);
     }
 }

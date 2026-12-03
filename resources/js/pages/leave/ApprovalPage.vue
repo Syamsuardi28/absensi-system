@@ -89,12 +89,12 @@ function formatDate(d) {
 
     <div v-if="error" class="p-3.5 text-sm text-red-700 bg-red-50 border border-red-200 rounded-xl mb-4">{{ error }}</div>
 
-    <div class="bg-white rounded-2xl shadow-sm border border-slate-200">
+    <div class="surface-solid rounded-[12px]">
       <div v-if="loading" class="flex items-center justify-center py-16">
         <div class="w-8 h-8 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
       </div>
 
-      <div v-else-if="!requests.length" class="py-16 text-center text-slate-400 text-sm">
+      <div v-else-if="!requests.length" class="py-16 text-center text-slate-500 text-sm">
         Tidak ada pengajuan yang menunggu.
       </div>
 
@@ -112,7 +112,7 @@ function formatDate(d) {
                   <span class="text-sm text-slate-500">{{ formatDate(req.start_date) }} &mdash; {{ formatDate(req.end_date) }}</span>
                 </div>
                 <p class="text-sm text-slate-600 mt-2">{{ req.reason }}</p>
-                <a v-if="req.attachment_url || req.attachment_path" :href="req.attachment_url || `/storage/${req.attachment_path}`" target="_blank" class="text-sm text-blue-600 mt-1 inline-flex items-center gap-1 hover:underline">
+                <a v-if="req.attachment_url" :href="req.attachment_url" target="_blank" class="text-sm text-blue-600 mt-1 inline-flex items-center gap-1 hover:underline">
                   <DocumentTextIcon class="w-4 h-4" /> Lihat lampiran
                 </a>
               </div>

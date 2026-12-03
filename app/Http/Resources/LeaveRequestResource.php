@@ -4,7 +4,6 @@ namespace App\Http\Resources;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
-use Illuminate\Support\Facades\Storage;
 
 class LeaveRequestResource extends JsonResource
 {
@@ -21,7 +20,7 @@ class LeaveRequestResource extends JsonResource
             'reason' => $this->reason,
             'attachment_path' => $this->attachment_path,
             'attachment_url' => $this->attachment_path
-                ? Storage::disk('public')->url($this->attachment_path)
+                ? route('leave-requests.attachment', ['leaveRequest' => $this->id])
                 : null,
             'status' => $this->status?->value,
             'status_label' => $this->status?->label(),

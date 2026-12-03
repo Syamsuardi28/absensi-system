@@ -9,6 +9,18 @@ const routes = [
     meta: { guest: true },
   },
   {
+    path: '/forgot-password',
+    name: 'ForgotPassword',
+    component: () => import('../pages/auth/ForgotPasswordPage.vue'),
+    meta: { guest: true },
+  },
+  {
+    path: '/reset-password',
+    name: 'ResetPassword',
+    component: () => import('../pages/auth/ResetPasswordPage.vue'),
+    meta: { guest: true },
+  },
+  {
     path: '/',
     redirect: '/dashboard',
   },
@@ -88,6 +100,18 @@ const routes = [
     path: '/qr/manage',
     name: 'QrManage',
     component: () => import('../pages/qr/QrManagePage.vue'),
+    meta: { requiresAuth: true, roles: ['super_admin', 'admin'] },
+  },
+  {
+    path: '/settings/notification-templates',
+    name: 'NotificationTemplates',
+    component: () => import('../pages/settings/NotificationTemplatePage.vue'),
+    meta: { requiresAuth: true, roles: ['super_admin', 'admin'] },
+  },
+  {
+    path: '/audit-logs',
+    name: 'AuditLogs',
+    component: () => import('../pages/audit/AuditLogPage.vue'),
     meta: { requiresAuth: true, roles: ['super_admin', 'admin'] },
   },
   {

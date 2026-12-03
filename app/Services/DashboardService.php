@@ -12,11 +12,21 @@ class DashboardService
     public function getSummary(?User $user = null): array
     {
         $today = now()->toDateString();
-
-        $baseQuery = Attendance::whereDate('scan_time', $today);
+        $baseQuery = Attendance::where('attendance_date', $today);
+        $classIds = null;
 
         if ($user && $user->isStudent() && ! $user->isAdmin() && ! $user->isTeacher()) {
             $baseQuery->where('user_id', $user->id);
+        }
+
+        if ($user && $user->isTeacher() && ! $user->isAdmin()) {
+            $classIds = $user->teacher?->classIds() ?? collect();
+            $teacherId = $user->teacher?->id;
+
+            $baseQuery->where(function ($query) use ($classIds, $teacherId) {
+                $query->whereHas('user.student', fn ($q) => $q->whereIn('class_id', $classIds))
+                    ->orWhereHas('schedule', fn ($q) => $q->where('teacher_id', $teacherId));
+            });
         }
 
         $todayStats = (clone $baseQuery)
@@ -24,7 +34,7 @@ class DashboardService
             ->groupBy('status')
             ->pluck('total', 'status');
 
-        $totalStudents = Student::count();
+        $totalStudents = Student::when($classIds !== null, fn ($q) => $q->whereIn('class_id', $classIds))->count();
 
         $recentAttendances = (clone $baseQuery)
             ->with(['user.student.class'])

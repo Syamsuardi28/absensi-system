@@ -4,11 +4,9 @@ import { useAuthStore } from '../stores/auth'
 axios.defaults.baseURL = '/api/v1'
 axios.defaults.headers.common['X-Requested-With'] = 'XMLHttpRequest'
 axios.defaults.withCredentials = true
-
-const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content')
-if (csrfToken) {
-  axios.defaults.headers.common['X-CSRF-TOKEN'] = csrfToken
-}
+axios.defaults.withXSRFToken = true
+axios.defaults.xsrfCookieName = 'XSRF-TOKEN'
+axios.defaults.xsrfHeaderName = 'X-XSRF-TOKEN'
 
 axios.interceptors.request.use((config) => {
   const auth = useAuthStore()

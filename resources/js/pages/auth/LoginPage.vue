@@ -1,7 +1,7 @@
 <script setup>
 import { ref } from 'vue'
 import { useAuthStore } from '../../stores/auth'
-import { useRouter, useRoute } from 'vue-router'
+import { useRouter, useRoute, RouterLink } from 'vue-router'
 import GuestLayout from '../../layouts/GuestLayout.vue'
 import { EyeIcon, EyeSlashIcon, ChevronDownIcon, ChevronUpIcon } from '@heroicons/vue/24/outline'
 
@@ -46,7 +46,7 @@ async function handleLogin() {
     <form @submit.prevent="handleLogin" class="space-y-4">
       <div
         v-if="error"
-        class="p-3.5 text-sm text-brand-600 bg-brand-50 border border-brand-100 rounded-xl animate-scale-in flex items-start gap-2.5"
+        class="p-3.5 text-sm text-red-700 bg-red-50 border border-red-200 rounded-xl animate-scale-in flex items-start gap-2.5"
       >
         <svg class="w-5 h-5 shrink-0 mt-px" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
@@ -57,14 +57,14 @@ async function handleLogin() {
       <div>
         <label class="block text-sm font-semibold text-slate-700 mb-1.5">Email</label>
         <div class="relative">
-          <svg class="absolute left-3.5 top-3 w-4 h-4 text-slate-400 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg class="absolute left-3.5 top-3 w-4 h-4 text-slate-500 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75" />
           </svg>
           <input
             v-model="email"
             type="email"
             required
-            class="w-full pl-10 pr-4 py-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-brand/20 focus:border-brand outline-none transition-all text-sm bg-slate-50 placeholder:text-slate-400 hover:border-slate-300"
+            class="w-full pl-10 pr-4 py-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-brand/20 focus:border-brand outline-none transition-all text-sm bg-slate-50 placeholder:text-slate-500 hover:border-slate-300"
             placeholder="nama@sekolah.test"
           />
         </div>
@@ -73,19 +73,19 @@ async function handleLogin() {
       <div>
         <label class="block text-sm font-semibold text-slate-700 mb-1.5">Password</label>
         <div class="relative">
-          <svg class="absolute left-3.5 top-3 w-4 h-4 text-slate-400 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg class="absolute left-3.5 top-3 w-4 h-4 text-slate-500 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
           </svg>
           <input
             v-model="password"
             :type="showPassword ? 'text' : 'password'"
             required
-            class="w-full pl-10 pr-11 py-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-brand/20 focus:border-brand outline-none transition-all text-sm bg-slate-50 placeholder:text-slate-400 hover:border-slate-300"
+            class="w-full pl-10 pr-11 py-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-brand/20 focus:border-brand outline-none transition-all text-sm bg-slate-50 placeholder:text-slate-500 hover:border-slate-300"
             placeholder="&#9679;&#9679;&#9679;&#9679;&#9679;&#9679;&#9679;"
           />
           <button
             type="button"
-            class="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600 transition-colors p-0.5"
+            class="absolute right-3 top-2.5 text-slate-500 hover:text-slate-600 transition-colors p-0.5"
             @click="showPassword = !showPassword"
           >
             <component :is="showPassword ? EyeSlashIcon : EyeIcon" class="w-4 h-4" />
@@ -96,7 +96,7 @@ async function handleLogin() {
       <button
         type="submit"
         :disabled="auth.loading"
-        class="w-full px-4 py-2.5 bg-brand text-white rounded-xl hover:bg-brand-600 disabled:opacity-60 font-semibold shadow-sm hover:shadow-md hover:shadow-brand/25 transition-all text-sm tracking-wide mt-6 relative overflow-hidden group"
+        class="w-full px-4 py-3 bg-primary-strong text-white rounded-[8px] hover:bg-primary disabled:opacity-60 font-semibold shadow-[0_10px_30px_-16px_rgba(9,9,11,0.8)] hover:shadow-[0_16px_36px_-16px_rgba(9,9,11,0.9)] transition-all duration-200 text-sm tracking-wide mt-6 relative overflow-hidden group"
       >
         <span v-if="auth.loading" class="inline-flex items-center gap-2">
           <svg class="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
@@ -114,6 +114,14 @@ async function handleLogin() {
       </button>
     </form>
 
+    <div class="mt-4 text-center text-sm">
+      <RouterLink to="/forgot-password" class="font-medium text-brand hover:underline">Lupa password?</RouterLink>
+    </div>
+
+    <div v-if="route.query.reset" class="mt-4 rounded-xl border border-success-200 bg-success-50 p-3.5 text-sm text-success-600">
+      Password berhasil diperbarui. Silakan masuk kembali.
+    </div>
+
     <div class="mt-8 border border-slate-200 rounded-xl overflow-hidden">
       <button
         type="button"
@@ -128,10 +136,10 @@ async function handleLogin() {
           </svg>
           Akun Demo
         </span>
-        <component :is="showDemo ? ChevronUpIcon : ChevronDownIcon" class="w-4 h-4 text-slate-400 transition-transform duration-200" />
+        <component :is="showDemo ? ChevronUpIcon : ChevronDownIcon" class="w-4 h-4 text-slate-500 transition-transform duration-200" />
       </button>
       <div v-if="showDemo" class="px-4 pb-5 pt-1 space-y-2 animate-fade-in">
-        <p class="text-xs text-slate-400 px-1">Klik akun untuk mengisi otomatis</p>
+        <p class="text-xs text-slate-500 px-1">Klik akun untuk mengisi otomatis</p>
         <button
           v-for="account in demoAccounts"
           :key="account.email"
@@ -148,7 +156,7 @@ async function handleLogin() {
           <div class="flex items-center gap-1.5 shrink-0 ml-4">
             <span class="font-mono text-[11px] text-slate-500">{{ account.email }}</span>
             <span class="text-slate-300">/</span>
-            <span class="font-mono text-[11px] text-slate-400">{{ account.password }}</span>
+            <span class="font-mono text-[11px] text-slate-500">{{ account.password }}</span>
             <svg class="w-3 h-3 text-slate-300 group-hover/row:text-brand transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.5 12h15m0 0l-6.75-6.75M19.5 12l-6.75 6.75" />
             </svg>

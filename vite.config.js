@@ -1,6 +1,5 @@
 import { defineConfig } from 'vite';
 import laravel from 'laravel-vite-plugin';
-import { bunny } from 'laravel-vite-plugin/fonts';
 import tailwindcss from '@tailwindcss/vite';
 import vue from '@vitejs/plugin-vue';
 
@@ -9,20 +8,6 @@ export default defineConfig({
         laravel({
             input: ['resources/css/app.css', 'resources/js/app.js'],
             refresh: true,
-            fonts: [
-                bunny('DM Serif Display', {
-                    weights: [400],
-                    styles: ['normal', 'italic'],
-                }),
-        bunny('Inter', {
-            weights: [400, 500, 600, 700],
-            styles: ['normal'],
-        }),
-        bunny('JetBrains Mono', {
-            weights: [400],
-            styles: ['normal'],
-        }),
-    ],
         }),
         tailwindcss(),
         vue(),

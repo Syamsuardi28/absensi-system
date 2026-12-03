@@ -21,6 +21,7 @@ const filters = ref({
 const report = ref([])
 const loading = ref(false)
 const generating = ref(false)
+const exporting = ref('')
 const error = ref('')
 
 const statusOptions = [
@@ -62,6 +63,24 @@ async function generateReport() {
   }
 }
 
+async function exportReport(format) {
+  exporting.value = format
+  error.value = ''
+  try {
+    const params = { ...filters.value, format }
+    const { data } = await attendanceApi.export(params)
+    const link = document.createElement('a')
+    link.href = URL.createObjectURL(new Blob([data]))
+    link.download = `laporan-absensi.${format === 'pdf' ? 'pdf' : 'xls'}`
+    link.click()
+    URL.revokeObjectURL(link.href)
+  } catch {
+    error.value = 'Gagal mengekspor laporan.'
+  } finally {
+    exporting.value = ''
+  }
+}
+
 function formatDate(d) {
   if (!d) return '-'
   const date = new Date(d)
@@ -84,7 +103,7 @@ function formatTime(d) {
       <p class="text-sm text-slate-500 mt-1">Laporan kehadiran siswa</p>
     </div>
 
-    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 mb-6">
+    <div class="surface-solid rounded-[12px] p-6 mb-6">
       <div class="flex flex-wrap gap-3 items-end">
         <div class="w-full sm:w-auto">
           <label class="block text-sm font-medium text-slate-700 mb-1.5">Kelas</label>
@@ -107,11 +126,11 @@ function formatTime(d) {
             <option v-for="s in statusOptions" :key="s.value" :value="s.value">{{ s.label }}</option>
           </select>
         </div>
-        <div class="w-full sm:w-auto">
+        <div class="flex flex-wrap gap-2">
           <button
             @click="generateReport"
             :disabled="generating"
-            class="rounded-xl px-4 py-2.5 font-medium shadow-sm hover:shadow-md transition-all bg-blue-600 text-white disabled:opacity-50 text-sm inline-flex items-center gap-2"
+            class="rounded-xl px-4 py-2.5 font-medium shadow-sm hover:shadow-md transition-all bg-primary-strong text-white disabled:opacity-50 text-sm inline-flex items-center gap-2"
           >
             <svg v-if="generating" class="animate-spin h-4 w-4" viewBox="0 0 24 24">
               <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" fill="none" />
@@ -120,18 +139,32 @@ function formatTime(d) {
             <MagnifyingGlassIcon v-else class="w-4 h-4" />
             {{ generating ? 'Memproses...' : 'Tampilkan' }}
           </button>
+          <button
+            @click="exportReport('excel')"
+            :disabled="exporting !== ''"
+            class="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-50"
+          >
+            {{ exporting === 'excel' ? 'Mengekspor...' : 'Export Excel' }}
+          </button>
+          <button
+            @click="exportReport('pdf')"
+            :disabled="exporting !== ''"
+            class="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-50"
+          >
+            {{ exporting === 'pdf' ? 'Mengekspor...' : 'Export PDF' }}
+          </button>
         </div>
       </div>
     </div>
 
     <div v-if="error" class="p-3.5 text-sm text-red-700 bg-red-50 border border-red-200 rounded-xl mb-4">{{ error }}</div>
 
-    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+    <div class="surface-solid rounded-[12px] overflow-hidden">
       <div v-if="generating" class="flex items-center justify-center py-16">
         <div class="w-8 h-8 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
       </div>
 
-      <div v-else-if="!report.length" class="py-16 text-center text-slate-400 text-sm">
+      <div v-else-if="!report.length" class="py-16 text-center text-slate-500 text-sm">
         <p class="text-slate-500 font-medium">Belum ada data laporan</p>
         <p class="mt-1">Gunakan filter di atas untuk menampilkan laporan.</p>
       </div>

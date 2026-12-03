@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import authApi from '../api/modules/auth'
+import { ensureCsrfCookie } from '../api/csrf'
 
 export const useAuthStore = defineStore('auth', () => {
   const user = ref(null)
@@ -19,8 +20,9 @@ export const useAuthStore = defineStore('auth', () => {
   async function login(email, password) {
     loading.value = true
     try {
+      await ensureCsrfCookie()
       const { data } = await authApi.login({ email, password })
-      token.value = data.data.token
+      token.value = data.data.token ?? null
       user.value = data.data.user
       initialized.value = true
       return data
@@ -48,6 +50,11 @@ export const useAuthStore = defineStore('auth', () => {
       token.value = null
       user.value = null
       initialized.value = true
+      try {
+        await ensureCsrfCookie()
+      } catch {
+        // The login flow refreshes the token again when needed.
+      }
     }
   }
 

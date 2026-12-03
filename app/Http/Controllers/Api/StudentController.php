@@ -22,6 +22,9 @@ class StudentController extends Controller
         $perPage = min(max((int) $request->input('per_page', 20), 1), 200);
 
         $students = Student::with(['user', 'class'])
+            ->when($request->user()->isTeacher() && ! $request->user()->isAdmin(), function ($query) use ($request) {
+                $query->whereIn('class_id', $request->user()->teacher?->classIds() ?? collect());
+            })
             ->when($request->class_id, fn ($q) => $q->where('class_id', $request->class_id))
             ->paginate($perPage);
 
@@ -70,6 +73,8 @@ class StudentController extends Controller
 
     public function show(Student $student): JsonResponse
     {
+        $this->authorize('view', $student);
+
         return response()->json([
             'success' => true,
             'data' => new StudentResource($student->load(['user', 'class'])),

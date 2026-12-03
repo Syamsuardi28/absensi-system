@@ -10,7 +10,9 @@ use App\Models\Attendance;
 use App\Models\Schedule;
 use App\Services\AttendanceService;
 use App\Services\QrCodeService;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Response;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -36,6 +38,8 @@ class AttendanceController extends Controller
             $schedule = $request->filled('schedule_id')
                 ? Schedule::findOrFail($request->integer('schedule_id'))
                 : null;
+
+            $this->authorize('scan', [$user, $schedule]);
 
             $attendance = $this->attendanceService->recordScan($user, $schedule);
 
@@ -71,8 +75,6 @@ class AttendanceController extends Controller
 
     public function session(Request $request): JsonResponse
     {
-        $this->authorize('recordSession', Attendance::class);
-
         $validated = $request->validate([
             'schedule_id' => ['required', 'exists:schedules,id'],
             'date' => ['required', 'date'],
@@ -81,6 +83,9 @@ class AttendanceController extends Controller
             'attendances.*.status' => ['required', 'string', Rule::in(array_column(AttendanceStatus::cases(), 'value'))],
             'attendances.*.notes' => ['nullable', 'string', 'max:500'],
         ]);
+
+        $schedule = Schedule::findOrFail($validated['schedule_id']);
+        $this->authorize('recordSession', $schedule);
 
         $results = $this->attendanceService->recordSession(
             (int) $validated['schedule_id'],
@@ -96,13 +101,47 @@ class AttendanceController extends Controller
         ]);
     }
 
+    public function export(Request $request): Response
+    {
+        $this->authorize('report', Attendance::class);
+
+        $validated = $request->validate([
+            'format' => ['required', 'in:excel,pdf'],
+            'class_id' => ['nullable', 'integer'],
+            'schedule_id' => ['nullable', 'integer'],
+            'date' => ['nullable', 'date'],
+            'start_date' => ['nullable', 'date'],
+            'end_date' => ['nullable', 'date', 'after_or_equal:start_date'],
+            'status' => ['nullable', 'in:hadir,terlambat,izin,sakit,alpa'],
+        ]);
+
+        $filters = $request->only([
+            'class_id', 'schedule_id', 'date', 'start_date', 'end_date', 'status',
+        ]);
+
+        $rows = $this->attendanceService->getReportRows($filters, $request->user());
+        $filename = 'laporan-absensi-'.now()->format('Ymd-His');
+
+        if ($validated['format'] === 'pdf') {
+            return Pdf::loadView('reports.attendance-pdf', [
+                'rows' => $rows,
+                'filters' => $filters,
+            ])->setPaper('a4', 'landscape')->download($filename.'.pdf');
+        }
+
+        return response()
+            ->view('reports.attendance-excel', ['rows' => $rows])
+            ->header('Content-Type', 'application/vnd.ms-excel; charset=UTF-8')
+            ->header('Content-Disposition', 'attachment; filename="'.$filename.'.xls"');
+    }
+
     public function report(Request $request): JsonResponse
     {
         $this->authorize('report', Attendance::class);
 
         $data = $this->attendanceService->getReport($request->only([
             'class_id', 'schedule_id', 'date', 'start_date', 'end_date', 'status', 'per_page',
-        ]));
+        ]), $request->user());
 
         return response()->json([
             'success' => true,

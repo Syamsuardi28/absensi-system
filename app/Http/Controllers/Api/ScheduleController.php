@@ -17,6 +17,9 @@ class ScheduleController extends Controller
         $perPage = min(max((int) $request->input('per_page', 20), 1), 200);
 
         $schedules = Schedule::with(['class', 'subject', 'teacher.user'])
+            ->when($request->user()->isTeacher() && ! $request->user()->isAdmin(), function ($query) use ($request) {
+                $query->where('teacher_id', $request->user()->teacher?->id);
+            })
             ->when($request->class_id, fn ($q) => $q->where('class_id', $request->class_id))
             ->when($request->teacher_id, fn ($q) => $q->where('teacher_id', $request->teacher_id))
             ->when($request->day, fn ($q) => $q->where('day', $request->day))
@@ -41,6 +44,8 @@ class ScheduleController extends Controller
 
     public function show(Schedule $schedule): JsonResponse
     {
+        $this->authorize('view', $schedule);
+
         return response()->json([
             'success' => true,
             'data' => new ScheduleResource($schedule->load(['class', 'subject', 'teacher.user'])),

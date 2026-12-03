@@ -9,6 +9,8 @@ use App\Models\LeaveRequest;
 use App\Services\LeaveRequestService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class LeaveRequestController extends Controller
 {
@@ -19,7 +21,7 @@ class LeaveRequestController extends Controller
         $data = $request->validated();
 
         if ($request->hasFile('attachment')) {
-            $data['attachment_path'] = $request->file('attachment')->store('attachments', 'public');
+            $data['attachment_path'] = $request->file('attachment')->store('leave-attachments', 'local');
         }
 
         $leaveRequest = $this->leaveService->submit($data, $request->user());
@@ -41,9 +43,25 @@ class LeaveRequestController extends Controller
         ]);
     }
 
-    public function pending(): JsonResponse
+    public function attachment(LeaveRequest $leaveRequest): StreamedResponse
     {
-        $requests = $this->leaveService->getPending();
+        $this->authorize('view', $leaveRequest);
+
+        abort_unless(
+            $leaveRequest->attachment_path && Storage::disk('local')->exists($leaveRequest->attachment_path),
+            404,
+            'Lampiran tidak ditemukan.',
+        );
+
+        return Storage::disk('local')->download(
+            $leaveRequest->attachment_path,
+            basename($leaveRequest->attachment_path),
+        );
+    }
+
+    public function pending(Request $request): JsonResponse
+    {
+        $requests = $this->leaveService->getPending($request->user());
 
         return response()->json([
             'success' => true,

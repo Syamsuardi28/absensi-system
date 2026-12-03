@@ -3,6 +3,7 @@
 namespace App\Policies;
 
 use App\Models\Attendance;
+use App\Models\Schedule;
 use App\Models\User;
 
 class AttendancePolicy
@@ -26,9 +27,13 @@ class AttendancePolicy
         return true;
     }
 
-    public function recordSession(User $user): bool
+    public function recordSession(User $user, Schedule $schedule): bool
     {
-        return $user->hasRole('teacher');
+        if ($user->isAdmin()) {
+            return true;
+        }
+
+        return $user->isTeacher() && $user->teacher?->id === $schedule->teacher_id;
     }
 
     public function report(User $user): bool

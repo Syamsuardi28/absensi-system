@@ -10,9 +10,20 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class Attendance extends Model
 {
     protected $fillable = [
-        'user_id', 'schedule_id', 'type', 'status',
-        'scan_time', 'notes', 'recorded_by',
+        'user_id', 'schedule_id', 'schedule_key', 'type', 'status',
+        'scan_time', 'attendance_date', 'notes', 'recorded_by',
     ];
+
+    protected static function booted(): void
+    {
+        static::saving(function (Attendance $attendance): void {
+            if ($attendance->scan_time) {
+                $attendance->attendance_date = $attendance->scan_time->toDateString();
+            }
+
+            $attendance->schedule_key = $attendance->schedule_id ?? 0;
+        });
+    }
 
     protected function casts(): array
     {

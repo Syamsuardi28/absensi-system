@@ -18,6 +18,9 @@ class ClassController extends Controller
 
         $classes = SchoolClass::with(['schoolYear', 'homeroomTeacher.user'])
             ->withCount('students')
+            ->when($request->user()->isTeacher() && ! $request->user()->isAdmin(), function ($query) use ($request) {
+                $query->whereIn('id', $request->user()->teacher?->classIds() ?? collect());
+            })
             ->when($request->school_year_id, fn ($q) => $q->where('school_year_id', $request->school_year_id))
             ->paginate($perPage);
 
@@ -40,6 +43,8 @@ class ClassController extends Controller
 
     public function show(SchoolClass $class): JsonResponse
     {
+        $this->authorize('view', $class);
+
         return response()->json([
             'success' => true,
             'data' => new SchoolClassResource($class->load(['schoolYear', 'homeroomTeacher.user', 'students.user'])),

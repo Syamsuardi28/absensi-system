@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, onUnmounted } from 'vue'
 import AdminLayout from '../../layouts/AdminLayout.vue'
 import studentsApi from '../../api/modules/students'
 import teachersApi from '../../api/modules/teachers'
@@ -14,7 +14,18 @@ const loading = ref(false)
 const error = ref('')
 const generating = ref(null)
 
-onMounted(fetchData)
+onMounted(() => {
+  fetchData()
+  document.addEventListener('keydown', handleKeydown)
+})
+
+onUnmounted(() => {
+  document.removeEventListener('keydown', handleKeydown)
+})
+
+function handleKeydown(event) {
+  if (event.key === 'Escape') activeQr.value = null
+}
 
 async function fetchData() {
   loading.value = true
@@ -70,7 +81,7 @@ async function regenerateQr(userId, name) {
 
     <div v-if="error" class="p-3.5 text-sm text-red-700 bg-red-50 border border-red-200 rounded-xl mb-4">{{ error }}</div>
 
-    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+    <div class="surface-solid rounded-[12px] p-6">
       <div class="flex gap-1 mb-6 bg-slate-100 rounded-xl p-1 w-fit">
         <button
           :class="[
@@ -105,7 +116,7 @@ async function regenerateQr(userId, name) {
           >
             <div class="relative z-0">
               <p class="font-medium text-sm text-slate-900">{{ s.user?.name }}</p>
-              <p class="text-xs text-slate-400">{{ s.nis }} &middot; {{ s.class_name }}</p>
+              <p class="text-xs text-slate-500">{{ s.nis }} &middot; {{ s.class_name }}</p>
             </div>
             <div class="relative z-0 flex items-center gap-1.5">
               <button
@@ -141,7 +152,7 @@ async function regenerateQr(userId, name) {
           >
             <div class="relative z-0">
               <p class="font-medium text-sm text-slate-900">{{ t.user?.name }}</p>
-              <p class="text-xs text-slate-400">{{ t.nip }}</p>
+              <p class="text-xs text-slate-500">{{ t.nip }}</p>
             </div>
             <div class="relative z-0 flex items-center gap-1.5">
               <button
@@ -174,10 +185,13 @@ async function regenerateQr(userId, name) {
     <Teleport to="body">
       <div
         v-if="activeQr"
-        class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4"
+        class="fixed inset-0 z-50 flex items-center justify-center bg-primary-strong/55 backdrop-blur-md p-4"
         @click.self="activeQr = null"
       >
-        <div class="bg-white rounded-2xl shadow-xl p-8 text-center max-w-sm w-full">
+        <div         class="glass-modal rounded-[12px] p-8 text-center max-w-sm w-full"
+        role="dialog"
+        aria-modal="true"
+        aria-label="QR Code">
           <h3 class="font-display text-lg text-slate-900 mb-1">QR Code</h3>
           <p v-if="activeQr.name" class="text-sm text-slate-500 mb-4">{{ activeQr.name }}</p>
           <img :src="activeQr.image" alt="QR" class="mx-auto mb-6 rounded-xl border border-slate-200" />
@@ -185,7 +199,7 @@ async function regenerateQr(userId, name) {
             <a
               :href="activeQr.image"
               :download="activeQr.image?.startsWith('data:image/svg+xml') ? 'qr-code.svg' : 'qr-code.png'"
-              class="rounded-xl px-4 py-2.5 font-medium shadow-sm hover:shadow-md transition-all bg-blue-600 text-white hover:bg-blue-700 text-sm"
+              class="rounded-xl px-4 py-2.5 font-medium shadow-sm hover:shadow-md transition-all bg-primary-strong text-white hover:bg-primary text-sm"
             >
               Unduh QR
             </a>

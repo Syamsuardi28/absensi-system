@@ -78,7 +78,7 @@ function formatDate(d) {
       <p class="text-sm text-slate-500 mt-1">Ajukan izin, sakit, atau cuti</p>
     </div>
 
-    <div class="max-w-lg bg-white rounded-2xl shadow-sm border border-slate-200 p-6 mb-8">
+    <div class="max-w-lg surface-solid rounded-[12px] p-6 mb-8">
       <form @submit.prevent="handleSubmit" class="space-y-4">
         <div v-if="error" class="p-3.5 text-sm text-red-700 bg-red-50 border border-red-200 rounded-xl">{{ error }}</div>
         <div v-if="success" class="p-3.5 text-sm text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl">{{ success }}</div>
@@ -116,7 +116,7 @@ function formatDate(d) {
         <button
           type="submit"
           :disabled="loading"
-          class="w-full rounded-xl px-4 py-2.5 font-medium shadow-sm hover:shadow-md transition-all bg-blue-600 text-white disabled:opacity-50"
+          class="w-full rounded-xl px-4 py-2.5 font-medium shadow-sm hover:shadow-md transition-all bg-primary-strong text-white disabled:opacity-50"
         >
           <span v-if="loading" class="inline-flex items-center gap-2">
             <svg class="animate-spin h-4 w-4" viewBox="0 0 24 24">
@@ -130,7 +130,7 @@ function formatDate(d) {
       </form>
     </div>
 
-    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+    <div class="surface-solid rounded-[12px] overflow-hidden">
       <div class="px-6 py-4 border-b border-slate-200">
         <h2 class="font-display text-lg text-slate-900">Pengajuan Saya</h2>
       </div>
@@ -139,7 +139,7 @@ function formatDate(d) {
         <div class="w-8 h-8 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
       </div>
 
-      <div v-else-if="!requests.length" class="py-16 text-center text-slate-400 text-sm">
+      <div v-else-if="!requests.length" class="py-16 text-center text-slate-500 text-sm">
         Belum ada pengajuan.
       </div>
 
@@ -164,10 +164,10 @@ function formatDate(d) {
                 <p v-if="req.rejection_note" class="text-xs text-red-600 mt-1">{{ req.rejection_note }}</p>
               </td>
               <td class="px-6 py-3 text-sm">
-                <a v-if="req.attachment_url || req.attachment_path" :href="req.attachment_url || `/storage/${req.attachment_path}`" target="_blank" class="inline-flex items-center gap-1 text-blue-600 hover:underline">
+                <a v-if="req.attachment_url" :href="req.attachment_url" target="_blank" class="inline-flex items-center gap-1 text-blue-600 hover:underline">
                   <DocumentTextIcon class="w-4 h-4" /> Lihat
                 </a>
-                <span v-else class="text-slate-400">-</span>
+                <span v-else class="text-slate-500">-</span>
               </td>
             </tr>
           </tbody>

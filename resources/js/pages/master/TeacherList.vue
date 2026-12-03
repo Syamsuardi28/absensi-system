@@ -99,14 +99,14 @@ async function handleDelete(t) {
         <h1 class="font-display text-2xl text-slate-900">Data Guru</h1>
         <p class="text-sm text-slate-500">Kelola data guru dan mata pelajaran yang diampu</p>
       </div>
-      <button @click="openCreate" class="bg-blue-600 text-white rounded-xl px-4 py-2.5 font-medium shadow-sm hover:shadow-md transition-all inline-flex items-center gap-2 hover:bg-blue-700">
+      <button @click="openCreate" class="bg-primary-strong text-white rounded-full px-4 py-2.5 font-medium shadow-sm hover:shadow-md transition-all inline-flex items-center gap-2 hover:bg-primary">
         <PlusIcon class="w-5 h-5" /> Tambah Guru
       </button>
     </div>
 
     <div v-if="error" class="p-3.5 text-sm text-red-700 bg-red-50 border border-red-200 rounded-xl mb-4">{{ error }}</div>
 
-    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+    <div class="surface-solid rounded-[12px] overflow-hidden">
       <div class="overflow-x-auto">
         <table class="w-full">
           <thead>
@@ -123,7 +123,7 @@ async function handleDelete(t) {
               <td colspan="5" class="px-5 py-3.5">
                 <div class="flex items-center justify-center py-16">
                   <div class="animate-spin rounded-full h-8 w-8 border-2 border-slate-200 border-t-blue-600"></div>
-                  <span class="ml-3 text-slate-400 text-sm">Memuat data...</span>
+                  <span class="ml-3 text-slate-500 text-sm">Memuat data...</span>
                 </div>
               </td>
             </tr>
@@ -131,7 +131,7 @@ async function handleDelete(t) {
               <td colspan="5" class="px-5 py-3.5">
                 <div class="flex flex-col items-center justify-center py-16">
                   <AcademicCapIcon class="w-12 h-12 text-slate-300" />
-                  <p class="mt-3 text-slate-400 text-sm">Belum ada data guru</p>
+                  <p class="mt-3 text-slate-500 text-sm">Belum ada data guru</p>
                 </div>
               </td>
             </tr>
@@ -142,10 +142,10 @@ async function handleDelete(t) {
               <td class="px-5 py-3.5 text-sm text-slate-500">{{ t.user?.email }}</td>
               <td class="px-5 py-3.5">
                 <div class="flex gap-1">
-                  <button @click="openEdit(t)" class="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-all">
+                  <button @click="openEdit(t)" class="p-2 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-all">
                     <PencilSquareIcon class="w-4 h-4" />
                   </button>
-                  <button @click="handleDelete(t)" class="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all">
+                  <button @click="handleDelete(t)" class="p-2 text-slate-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all">
                     <TrashIcon class="w-4 h-4" />
                   </button>
                 </div>
@@ -183,7 +183,7 @@ async function handleDelete(t) {
           <input v-model="form.password" type="password" placeholder="Password" :required="!editing" class="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-sm bg-slate-50 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none" />
         </div>
         <div class="flex gap-3 pt-3">
-          <button type="submit" class="flex-1 bg-blue-600 text-white rounded-xl px-4 py-2.5 font-medium shadow-sm hover:shadow-md hover:bg-blue-700 transition-all">Simpan</button>
+          <button type="submit" class="flex-1 bg-primary-strong text-white rounded-full px-4 py-2.5 font-medium shadow-sm hover:shadow-md hover:bg-primary transition-all">Simpan</button>
           <button type="button" @click="showModal = false" class="px-6 py-2.5 border border-slate-200 rounded-xl hover:bg-slate-50 font-medium text-sm text-slate-600 shadow-sm hover:shadow-md transition-all">Batal</button>
         </div>
       </form>

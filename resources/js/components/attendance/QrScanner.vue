@@ -54,38 +54,40 @@ onUnmounted(() => { stopScanner() })
 </script>
 
 <template>
-  <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-    <div id="qr-reader" class="w-full [&>video]:rounded-t-2xl" />
+  <div class="surface-solid overflow-hidden rounded-[12px]">
+    <div id="qr-reader" class="w-full [&>video]:w-full" />
 
-    <div v-if="!scanning && !cameraReady && !scanError" class="p-12 text-center animate-fade-in">
-      <div class="mx-auto w-20 h-20 bg-blue-50 rounded-full flex items-center justify-center mb-4">
-        <CameraIcon class="w-10 h-10 text-blue-500" />
+    <div v-if="!scanning && !cameraReady && !scanError" class="animate-fade-in p-10 text-center sm:p-12">
+      <div class="glass mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full">
+        <CameraIcon class="h-8 w-8 text-slate-600" />
       </div>
-      <p class="text-slate-800 font-semibold mb-1">Arahkan QR Code ke Kamera</p>
-      <p class="text-sm text-slate-500 mb-6">Pastikan QR Code terlihat jelas dan cukup cahaya</p>
+      <p class="font-display text-lg text-ink">Arahkan QR Code ke Kamera</p>
+      <p class="mt-1 text-sm text-slate-500">Pastikan QR Code terlihat jelas dan cukup cahaya</p>
       <button
-        class="inline-flex items-center gap-2 px-6 py-3 bg-blue-600 text-white rounded-xl hover:bg-blue-700 font-medium transition-all shadow-sm hover:shadow-md"
-        @click="start">
-        <CameraIcon class="w-5 h-5" />
+        class="mt-6 inline-flex items-center gap-2 rounded-full bg-primary-strong px-6 py-3 text-sm font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] transition-all duration-150 hover:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-strong focus-visible:ring-offset-2"
+        @click="start"
+      >
+        <CameraIcon class="h-5 w-5" />
         Mulai Scan QR
       </button>
     </div>
 
-    <div v-if="scanError" class="p-6 bg-amber-50 text-center border-t border-amber-100">
-      <div class="flex items-center justify-center gap-2 text-amber-700 mb-3">
-        <ExclamationCircleIcon class="w-5 h-5" />
-        <span class="font-semibold">{{ scanError }}</span>
+    <div v-if="scanError" class="border-t border-warning-200 bg-warning-50 p-6 text-center">
+      <div class="mb-3 flex items-center justify-center gap-2 text-warning-600">
+        <ExclamationCircleIcon class="h-5 w-5" />
+        <span class="text-sm font-semibold">{{ scanError }}</span>
       </div>
-      <button class="px-4 py-2 bg-amber-600 text-white rounded-lg hover:bg-amber-700 text-sm transition-colors" @click="start">
+      <button class="rounded-full bg-warning-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-warning-500" @click="start">
         Coba Lagi
       </button>
     </div>
 
-    <div v-if="scanning" class="p-3 flex justify-center border-t bg-slate-50">
+    <div v-if="scanning" class="flex justify-center border-t border-slate-200 bg-slate-50 p-3">
       <button
-        class="flex items-center gap-2 px-4 py-2 text-sm text-slate-500 hover:text-slate-700 rounded-lg hover:bg-slate-200 transition-colors"
-        @click="stopScanner">
-        <ArrowPathIcon class="w-4 h-4" />
+        class="flex items-center gap-2 rounded-full px-4 py-2 text-sm text-slate-500 transition-colors hover:bg-slate-200 hover:text-ink"
+        @click="stopScanner"
+      >
+        <ArrowPathIcon class="h-4 w-4" />
         Hentikan Scanner
       </button>
     </div>

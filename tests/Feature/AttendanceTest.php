@@ -6,7 +6,7 @@ use App\Enums\AttendanceType;
 use App\Models\Attendance;
 use App\Models\Schedule;
 use App\Models\User;
-use App\Notifications\AlpaNotification;
+use App\Notifications\TemplatedNotification;
 use Carbon\Carbon;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -133,7 +133,7 @@ class AttendanceTest extends TestCase
         $this->assertNotNull($attendance);
         $this->assertSame(AttendanceType::Session, $attendance->type);
 
-        Notification::assertSentOnDemand(AlpaNotification::class);
+        Notification::assertSentOnDemand(TemplatedNotification::class);
 
         // Re-save with updated status on the same date
         $update = $this->postJson('/api/v1/attendance/session', [

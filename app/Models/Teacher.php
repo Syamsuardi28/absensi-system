@@ -30,4 +30,24 @@ class Teacher extends Model
     {
         return $this->hasMany(Schedule::class);
     }
+
+    public function classIds(): \Illuminate\Support\Collection
+    {
+        return $this->schedules()
+            ->pluck('class_id')
+            ->push($this->homeroomClass?->id)
+            ->filter()
+            ->unique()
+            ->values();
+    }
+
+    public function teachesClass(int $classId): bool
+    {
+        return $this->classIds()->contains($classId);
+    }
+
+    public function teachesSchedule(int $scheduleId): bool
+    {
+        return $this->schedules()->whereKey($scheduleId)->exists();
+    }
 }

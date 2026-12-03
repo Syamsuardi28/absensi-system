@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Enums\DayEnum;
 use App\Enums\UserStatus;
 use App\Models\Schedule;
+use App\Models\NotificationTemplate;
 use App\Models\SchoolClass;
 use App\Models\SchoolYear;
 use App\Models\Student;
@@ -23,6 +24,20 @@ class DatabaseSeeder extends Seeder
 
         foreach ($roles as $role) {
             Role::firstOrCreate(['name' => $role, 'guard_name' => 'web']);
+        }
+
+        $templates = [
+            ['key' => 'alpa_alert', 'channel' => 'email', 'subject' => 'Notifikasi Ketidakhadiran - {{student_name}}', 'body' => 'Putra/putri Anda, {{student_name}}, tercatat tidak hadir (Alpa) pada {{date}}.'],
+            ['key' => 'alpa_alert', 'channel' => 'whatsapp', 'subject' => null, 'body' => 'SIAP: {{student_name}} tercatat Alpa pada {{date}}. Mohon hubungi sekolah.'],
+            ['key' => 'leave_decision', 'channel' => 'email', 'subject' => 'Status Pengajuan {{type}}', 'body' => 'Pengajuan {{type}} periode {{start_date}} s/d {{end_date}} telah {{status}}.'],
+            ['key' => 'leave_decision', 'channel' => 'whatsapp', 'subject' => null, 'body' => 'SIAP: Pengajuan {{type}} {{start_date}} s/d {{end_date}} telah {{status}}.'],
+        ];
+
+        foreach ($templates as $template) {
+            NotificationTemplate::firstOrCreate(
+                ['key' => $template['key'], 'channel' => $template['channel']],
+                ['subject' => $template['subject'], 'body' => $template['body'], 'is_active' => true]
+            );
         }
 
         $superAdmin = User::firstOrCreate(
